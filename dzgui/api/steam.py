@@ -6,6 +6,7 @@ import requests
 import subprocess
 import vdf  # type: ignore[import-untyped]
 
+from dataclasses import dataclass
 from pathlib import Path
 from requests.exceptions import HTTPError
 from typing import Any, Generator, Union
@@ -194,55 +195,72 @@ def connect_debug(
 
 # TODO: set config to name=user, use official server and no mods,
 # ensure that formatted string is identical to fixture with same hash
-def connect(client: str, addr: str, appid: int, name: str, mods: list[str]) -> int:
-    concat = concat_mods(mods)
-    client_args = concat_bash_args(client)
+@dataclass
+class LaunchParams:
+    client: str
+    addr: str
+    password: str
+    appid: int
+    playername: str
+    mods: list[str]
+
+
+class MissionLaunchParams:
+    client: str
+    appid: int
+    playername: str
+    mods: list[str]
+    mission: str
+
+
+def connect(params: LaunchParams) -> int:
+    concat = concat_mods(params.mods)
+    client_args = concat_bash_args(params.client)
     # TODO: test flatpak arg expansion
     params = [
         "-applaunch",
-        str(appid),
-        f"-connect={addr}",
+        str(params.appid),
+        f"-connect={params.addr}",
+        f"-password={params.password}",
         "-nolauncher",
         "-nosplash",
         "-skipintro",
-        f"-name={name}",
+        f"-name={params.playername}",
         f"-mod={concat}",
     ]
     proc = subprocess.run([*client_args, *params])
     return proc.returncode
 
 
-def load_to_menu(client: str, appid: int, name: str, mods: list[str]) -> int:
+def load_to_menu(params: LaunchParams) -> int:
     """Loads to the menu screen with the selected mods; used for AFK/pre-joining"""
-    concat = concat_mods(mods)
-    client_args = concat_bash_args(client)
+    concat = concat_mods(params.mods)
+    client_args = concat_bash_args(params.client)
     logger.debug(f"Setting client arguments to: {client_args}")
     params = [
         "-applaunch",
-        str(appid),
+        str(params.appid),
         "-nolauncher",
         "-nosplash",
         "-skipintro",
-        f"-name={name}",
-        f"-mod={concat}",
+        f"-name={params.playername}",
+        f"-mod={params.concat}",
     ]
     proc = subprocess.run([*client_args, *params])
     return proc.returncode
 
 
-def launch_offline(
-    client: str, appid: int, name: str, mods: list[str], mission: str
-) -> int:
+def launch_offline(params: MissionLaunchParams) -> int:
     """Launch offline with specific mods/missions"""
-    symlinks = ";".join(mods)
-    client_args = concat_bash_args(client)
+    symlinks = ";".join(params.mods)
+    client_args = concat_bash_args(params.client)
     params = [
         "-applaunch",
-        str(appid),
+        str(params.appid),
         "-nolauncher",
         "-nosplash",
         "-skipintro",
-        f"-name={name}",
+        f"-name={params.playername}",
         f"-mod={symlinks}",
     ]
     if len(mission) > 0:

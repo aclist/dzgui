@@ -555,8 +555,8 @@ class Controller(GObject.GObject):
     def update_and_load_to_menu(self) -> None:
         self.connection_man.update_and_connect(menu_only=True)
 
-    def update_and_connect(self) -> None:
-        self.connection_man.update_and_connect()
+    def update_and_connect(self, password: str) -> None:
+        self.connection_man.update_and_connect(password=password)
 
     def update_status(self) -> None:
         self.mediator.preconnect.mark_finished()
