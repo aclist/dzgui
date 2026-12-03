@@ -5,7 +5,7 @@ from typing import Callable, TYPE_CHECKING, Union
 
 import dzgui.api.pefile as PeFile
 from dzgui.api.mods import is_mission, get_custom_mods
-from dzgui.api.steam import is_dayz_running, launch_offline
+from dzgui.api.steam import is_dayz_running, launch_offline, MissionLaunchParams
 from dzgui.const.constants import APP_NAME, APPID_DAYZ_EXP
 from dzgui.const.enum import Preferences
 from dzgui.managers.threading import call_on_thread, StoredFunc, ThreadingManager
@@ -108,7 +108,8 @@ class OfflineManager:
         if len(mission) > 0:
             relative_link = symlink_mission(Path(steam_path), mission)
 
-        launch_offline(client, appid, name, combined_mods, relative_link)
+        params = MissionLaunchParams(client, appid, name, combined_mods, relative_link)
+        launch_offline(params)
         while True:
             if is_dayz_running():
                 break

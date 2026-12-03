@@ -130,12 +130,12 @@ class ServerModelManager:
         self.first_iteration = True
 
         servers = []
-        ports = range(1, 256)
+        host = range(1, 256)
         failure_func = StoredFunc(self._cleanup_on_lan_failure)
 
         event = threading.Event()
         with ThreadPoolExecutor() as executor:
-            futures = [executor.submit(Servers.test_ip, i, port, event) for i in ports]
+            futures = [executor.submit(Servers.test_ip, i, port, event) for i in host]
             for future in as_completed(futures):
                 try:
                     if self.controller.is_cancel_pending():
