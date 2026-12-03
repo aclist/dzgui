@@ -195,7 +195,7 @@ def connect_debug(
 
 # TODO: set config to name=user, use official server and no mods,
 # ensure that formatted string is identical to fixture with same hash
-@dataclass
+@dataclass(slots=True, frozen=True)
 class LaunchParams:
     client: str
     addr: str
@@ -205,6 +205,7 @@ class LaunchParams:
     mods: list[str]
 
 
+@dataclass(slots=True, frozen=True)
 class MissionLaunchParams:
     client: str
     appid: int
@@ -217,7 +218,7 @@ def connect(params: LaunchParams) -> int:
     concat = concat_mods(params.mods)
     client_args = concat_bash_args(params.client)
     # TODO: test flatpak arg expansion
-    params = [
+    launch_params = [
         "-applaunch",
         str(params.appid),
         f"-connect={params.addr}",
@@ -228,7 +229,7 @@ def connect(params: LaunchParams) -> int:
         f"-name={params.playername}",
         f"-mod={concat}",
     ]
-    proc = subprocess.run([*client_args, *params])
+    proc = subprocess.run([*client_args, *launch_params])
     return proc.returncode
 
 
@@ -237,7 +238,7 @@ def load_to_menu(params: LaunchParams) -> int:
     concat = concat_mods(params.mods)
     client_args = concat_bash_args(params.client)
     logger.debug(f"Setting client arguments to: {client_args}")
-    params = [
+    launch_params = [
         "-applaunch",
         str(params.appid),
         "-nolauncher",
@@ -246,7 +247,7 @@ def load_to_menu(params: LaunchParams) -> int:
         f"-name={params.playername}",
         f"-mod={concat}",
     ]
-    proc = subprocess.run([*client_args, *params])
+    proc = subprocess.run([*client_args, *launch_params])
     return proc.returncode
 
 
@@ -254,7 +255,7 @@ def launch_offline(params: MissionLaunchParams) -> int:
     """Launch offline with specific mods/missions"""
     symlinks = ";".join(params.mods)
     client_args = concat_bash_args(params.client)
-    params = [
+    launch_params = [
         "-applaunch",
         str(params.appid),
         "-nolauncher",
@@ -265,8 +266,8 @@ def launch_offline(params: MissionLaunchParams) -> int:
     ]
     if len(params.mission) > 0:
         arg = f"-mission={params.mission}"
-        params.append(arg)
-    proc = subprocess.run([*client_args, *params])
+        launch_params.append(arg)
+    proc = subprocess.run([*client_args, *launch_params])
     return proc.returncode
 
 
