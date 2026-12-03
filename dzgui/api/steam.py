@@ -244,7 +244,7 @@ def load_to_menu(params: LaunchParams) -> int:
         "-nosplash",
         "-skipintro",
         f"-name={params.playername}",
-        f"-mod={params.concat}",
+        f"-mod={concat}",
     ]
     proc = subprocess.run([*client_args, *params])
     return proc.returncode
@@ -263,8 +263,8 @@ def launch_offline(params: MissionLaunchParams) -> int:
         f"-name={params.playername}",
         f"-mod={symlinks}",
     ]
-    if len(mission) > 0:
-        arg = f"-mission={mission}"
+    if len(params.mission) > 0:
+        arg = f"-mission={params.mission}"
         params.append(arg)
     proc = subprocess.run([*client_args, *params])
     return proc.returncode
