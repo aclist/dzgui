@@ -41,7 +41,7 @@ def main() -> None:
     print(f"{APP_NAME} {version}")
     test_libgi_missing()
 
-    # NOTE: only import ligbirepository modules after the above check
+    # NOTE: only import libgirepository modules after the above check
     from dzgui.app_init import build_gui
     from dzgui.init.flock import lock_acquire
 
