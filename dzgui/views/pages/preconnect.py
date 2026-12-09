@@ -43,6 +43,8 @@ class PassFrame(VBox):
         self.set_margin_start(10)
         self.set_margin_bottom(10)
 
+        self.enabled = False
+
         self.label = Gtk.Label(
             label=preconnect.placeholder_password, halign=Gtk.Align.START
         )
@@ -56,11 +58,13 @@ class PassFrame(VBox):
         return self.entry.get_text()
 
     def enable(self) -> None:
+        self.enabled = True
         self.entry.set_text("")
         self.entry.grab_focus()
         self.show()
 
     def disable(self) -> None:
+        self.enabled = False
         self.entry.set_text("")
         self.hide()
 
@@ -358,6 +362,8 @@ class PreConnectionAssistant(Gtk.Box):
             self.connect_last.hide()
 
         self._process_warnings(prereqs)
+        if self.password.enabled:
+            return
         self.tree.grab_focus()
 
     def mark_finished(self) -> None:
