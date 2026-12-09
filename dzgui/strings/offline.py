@@ -19,7 +19,7 @@ no_mission = "Not a valid mission"
 folder_changed = "Folder missing or changed on disk"
 
 custom_eventbox = "Set the root folder. Mods must be in atomic folders and have a meta.cpp file at a minimum."
-mission_eventbox = "Select a single mission folder containing an init.c file."
+mission_eventbox = "Select a single mission folder containing an init.c file. Must not be inside DayZ path."
 
 folder_prefix = "<b>Current folder: </b>"
 unset_button = "Unset folder"

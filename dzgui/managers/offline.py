@@ -4,7 +4,7 @@ from pathlib import Path
 from typing import Callable, TYPE_CHECKING, Union
 
 import dzgui.api.pefile as PeFile
-from dzgui.api.mods import is_mission, get_custom_mods
+from dzgui.api.mods import is_inside_dayz_path, is_mission, get_custom_mods
 from dzgui.api.steam import is_dayz_running, launch_offline, MissionLaunchParams
 from dzgui.const.constants import APP_NAME, APPID_DAYZ_EXP
 from dzgui.const.enum import Preferences
@@ -48,6 +48,10 @@ class OfflineManager:
     def get_mission(self) -> None:
         folder = self.open_folderpicker(dialogs.mission_dialog)
         if folder is None:
+            return
+        steam_path = self.controller.query_config(Preferences.DEFAULT)
+        if is_inside_dayz_path(Path(steam_path), folder):
+            self.emitter.emit("custom_mission_loaded", str(folder), False)
             return
         is_valid = is_mission(folder)
         self.emitter.emit("custom_mission_loaded", str(folder), is_valid)
