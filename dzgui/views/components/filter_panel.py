@@ -103,7 +103,7 @@ class ButtonGrid(Gtk.Grid):
 
 class KeywordEntry(Gtk.Entry):
     def __init__(self, controller: "Controller") -> None:
-        super().__init__(placeholder_text=keyword_placeholder)
+        super().__init__(placeholder_text=keyword_placeholder, max_length=35)
 
         self.keyword = ""
         self.controller = controller
@@ -196,6 +196,7 @@ class FilterPanel(Gtk.Box):
         self.maps_combo.set_entry_text_column(0)
 
         self.maps_entry: Gtk.Entry = self.maps_combo.get_child()  # type: ignore
+        self.maps_entry.set_max_length(30)
         self.maps_entry.set_completion(completion)
         self.maps_entry.set_placeholder_text(map_placeholder)
         self.maps_entry.connect("changed", self._on_map_completion, True)

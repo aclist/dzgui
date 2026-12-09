@@ -204,6 +204,7 @@ class NameSubmitField(SubmitField):
             private=False,
         )
         self.entry.set_width_chars(30)
+        self.entry.set_max_length(30)
         self.set_callback(self.save_player_name)
 
     def save_player_name(self) -> None:
