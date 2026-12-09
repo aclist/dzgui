@@ -95,7 +95,7 @@ class ConnectionManager:
         self.workshop: Path
 
         self.client: str
-        self.user_pass: str
+        self.server_pass: str
         self.remote_mod_ids: list[str] = []
         self.missing_mods: list[tuple[str, str, int, int]] = []
 
@@ -317,7 +317,7 @@ class ConnectionManager:
         params = LaunchParams(
             self.client,
             addr,
-            self.user_pass,
+            self.server_pass,
             self.appid,
             playername,
             self.remote_mod_ids,
@@ -393,7 +393,7 @@ class ConnectionManager:
 
     @call_on_thread(dialogs.waiting_for_mods, show_cancel=True)
     def update_and_connect(self, password: str = "", menu_only: bool = False) -> None:
-        self.user_pass = password
+        self.server_pass = password
         if len(self.missing_mods) > 0:
             self._update_mods(menu_only)
         else:
