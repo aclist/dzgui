@@ -248,7 +248,7 @@ class PreConnectionAssistant(Gtk.Box):
                 self.ok.emit("clicked")
 
     def _on_connect_last_clicked(self, button: Gtk.Button) -> None:
-        self.controller.update_and_load_to_menu()
+        self.controller.update_and_load_to_menu(self.password.get_password())
 
     def _on_debug_clicked(self, button: Gtk.Button) -> None:
         args = self.controller.get_debug_args()
