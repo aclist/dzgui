@@ -83,9 +83,9 @@ output_exe = pyapp_dir.joinpath(f"target/{platform}/release/pyapp")
 release_exe = subfolder.joinpath(appname)
 output_exe.rename(release_exe)
 
-combined_licenses = concat_license()
+_license = root.joinpath("LICENSE").read_text()
 license_file = subfolder.joinpath("LICENSE")
-license_file.write_text(combined_licenses)
+license_file.write_text(_license)
 
 with tarfile.open(tarpath, "w:gz") as tar:
     info = tar.gettarinfo(subfolder)
