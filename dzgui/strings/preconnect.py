@@ -16,7 +16,10 @@ required_space = " Need to download {0} MiB of mod updates."
 placeholder_no_mods = "This server has no mods."
 placeholder_no_warnings = "No warnings."
 
-
+placeholder_password = (
+    "You can enter a password here to pass it to the server directly.\n"
+    "If you leave this field blank, DayZ will prompt you for it before joining."
+)
 # Errors
 invalid_mods = (
     "Server has invalid mods that are not recognized by Steam.\n"

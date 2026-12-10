@@ -22,6 +22,7 @@ from dzgui.api.steam import (
     get_running_app,
     load_to_menu,
     subscribe,
+    LaunchParams,
 )
 
 from dzgui.api.mods import (
@@ -94,6 +95,7 @@ class ConnectionManager:
         self.workshop: Path
 
         self.client: str
+        self.server_pass: str
         self.remote_mod_ids: list[str] = []
         self.missing_mods: list[tuple[str, str, int, int]] = []
 
@@ -312,10 +314,18 @@ class ConnectionManager:
     def _connect_steam(self, menu_only: bool) -> None:
         addr = f"{self.record.ip}:{self.record.gameport}"
         playername = self.controller.query_config(Preferences.NAME)
+        params = LaunchParams(
+            self.client,
+            addr,
+            self.server_pass,
+            self.appid,
+            playername,
+            self.remote_mod_ids,
+        )
         if menu_only:
-            rc = load_to_menu(self.client, self.appid, playername, self.remote_mod_ids)
+            rc = load_to_menu(params)
         else:
-            rc = connect(self.client, addr, self.appid, playername, self.remote_mod_ids)
+            rc = connect(params)
         if rc != 0:
             # TODO: log/pop the error
             func = StoredFunc(self.controller.update_status)
@@ -382,7 +392,8 @@ class ConnectionManager:
         self._connect_steam(menu_only)
 
     @call_on_thread(dialogs.waiting_for_mods, show_cancel=True)
-    def update_and_connect(self, menu_only: bool = False) -> None:
+    def update_and_connect(self, password: str = "", menu_only: bool = False) -> None:
+        self.server_pass = password
         if len(self.missing_mods) > 0:
             self._update_mods(menu_only)
         else:

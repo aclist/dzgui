@@ -18,6 +18,7 @@ from dzgui.const.constants import (
 from dzgui.config.query import lookup
 from dzgui.const.enum import Preferences
 from dzgui.init.migrate import clean_legacy_versions_file
+import dzgui.api.pefile as PeFile
 
 logger = logging.getLogger(APP_NAME)
 
@@ -41,6 +42,12 @@ def get_local_mods(workshop_path: Path) -> list[Path]:
         return []
     mods = [file for file in workshop_path.iterdir() if file.is_dir()]
     return mods
+
+
+def is_inside_dayz_path(steam_path: Path, path: Path) -> bool:
+    dayz_path = PeFile.get_nested_app_path(steam_path, APPID_DAYZ)
+    child = path.resolve()
+    return child.is_relative_to(dayz_path)
 
 
 def is_mission(path: Path) -> bool:

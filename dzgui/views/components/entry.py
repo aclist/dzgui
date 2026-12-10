@@ -122,6 +122,7 @@ class IpEntry(ValidatedEntry):
             func=validate_ip_truthy,
             placeholder_text=connect_panel.connect_entry_placeholder,
         )
+        self.set_max_length(25)
 
 
 class PortEntry(ValidatedEntry):
@@ -132,6 +133,7 @@ class PortEntry(ValidatedEntry):
             placeholder_text=connect_panel.lan_entry_placeholder,
             tooltip_text=connect_panel.lan_entry_tooltip,
         )
+        self.set_max_length(5)
 
 
 # TODO: backport to Options page
@@ -144,7 +146,9 @@ class APIEntry(Gtk.Box):
         self.entry = Gtk.Entry(
             width_chars=60, hexpand=True, placeholder_text=options.api_placeholder
         )
-        self.entry.set_icon_from_icon_name(Gtk.EntryIconPosition.SECONDARY, ICON_VIEW_REVEAL)
+        self.entry.set_icon_from_icon_name(
+            Gtk.EntryIconPosition.SECONDARY, ICON_VIEW_REVEAL
+        )
         self.entry.set_icon_activatable(Gtk.EntryIconPosition.SECONDARY, True)
         self.entry.set_visibility(False)
         self.entry.connect("changed", self._on_text_changed)

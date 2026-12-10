@@ -14,6 +14,7 @@ from dzgui.strings.server_mods import checkmark
 from dzgui.strings import preconnect
 from dzgui.views.dialogs.generic import DebugDialog
 from dzgui.views.components.frame import HeadingFrame
+from dzgui.views.components.box import VBox
 from dzgui.views.trees.tree_server_mods import ServerModTreeView
 
 gi.require_version("Gtk", "3.0")
@@ -34,6 +35,38 @@ class Placeholder(Gtk.Label):
             margin_start=10,
             margin_bottom=5,
         )
+
+
+class PassFrame(VBox):
+    def __init__(self) -> None:
+        super().__init__(spacing=10)
+        self.set_margin_start(10)
+        self.set_margin_bottom(10)
+
+        self.enabled = False
+
+        self.label = Gtk.Label(
+            label=preconnect.placeholder_password, halign=Gtk.Align.START
+        )
+        self.entry = Gtk.Entry(
+            halign=Gtk.Align.START, hexpand=True, width_chars=50, max_length=128
+        )
+        self.add(self.label)
+        self.add(self.entry)
+
+    def get_password(self) -> str:
+        return self.entry.get_text()
+
+    def enable(self) -> None:
+        self.enabled = True
+        self.entry.set_text("")
+        self.entry.grab_focus()
+        self.show()
+
+    def disable(self) -> None:
+        self.enabled = False
+        self.entry.set_text("")
+        self.hide()
 
 
 class MaskedTree(Gtk.TreeView):
@@ -88,7 +121,7 @@ class PreConnectionAssistant(Gtk.Box):
         self.controller.register_widget("preconnect", self)
 
         self.back = Gtk.Button(
-            label=preconnect.back, halign=Gtk.Align.END, hexpand=True
+            label=preconnect.back, halign=Gtk.Align.START, hexpand=True
         )
         self.ok = Gtk.Button(label=preconnect.update_mods, halign=Gtk.Align.END)
         self.connect_last = Gtk.Button(
@@ -110,7 +143,7 @@ class PreConnectionAssistant(Gtk.Box):
             debug = Gtk.Button(label=preconnect.debug, halign=Gtk.Align.START)
             debug.connect("clicked", self._on_debug_clicked)
             box.add(debug)
-        for button in self.back, self.ok, self.connect_last:
+        for button in self.back, self.connect_last, self.ok:
             box.add(button)
         self.button_box.add(box)
 
@@ -166,11 +199,18 @@ class PreConnectionAssistant(Gtk.Box):
             self.error_box, preconnect.errors
         )
 
+        self.password = PassFrame()
+        self.pass_frame = HeadingFrame.new_with_widget_and_label(
+            self.password, "Password"
+        )
+        self.pass_frame.hide()
+
         self.box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=10)
         self.box.add(self.title)
         self.box.add(self.tree_frame)
         self.box.add(self.warning_frame)
         self.box.add(self.error_frame)
+        self.box.add(self.pass_frame)
 
         self.scrolled_box = Gtk.ScrolledWindow(
             vexpand=True, propagate_natural_height=True
@@ -208,7 +248,7 @@ class PreConnectionAssistant(Gtk.Box):
                 self.ok.emit("clicked")
 
     def _on_connect_last_clicked(self, button: Gtk.Button) -> None:
-        self.controller.update_and_load_to_menu()
+        self.controller.update_and_load_to_menu(self.password.get_password())
 
     def _on_debug_clicked(self, button: Gtk.Button) -> None:
         args = self.controller.get_debug_args()
@@ -217,7 +257,7 @@ class PreConnectionAssistant(Gtk.Box):
         d.run()  # type: ignore[no-untyped-call]
 
     def _on_ok_clicked(self, button: Gtk.Button) -> None:
-        self.controller.update_and_connect()
+        self.controller.update_and_connect(self.password.get_password())
 
     def _on_back_clicked(self, button: Gtk.Button) -> None:
         self.controller.open_page(NotebookPage.SERVERS)
@@ -259,7 +299,11 @@ class PreConnectionAssistant(Gtk.Box):
 
         """Warnings"""
         if prereqs.passworded:
-            warnings.append(preconnect.protected_server)
+            self.pass_frame.show()
+            self.password.enable()
+        else:
+            self.pass_frame.hide()
+            self.password.disable()
         if prereqs.dayz_running is True:
             warnings.append(preconnect.dayz_running)
         if len(prereqs.mods) > 0 and prereqs.download_paused:
@@ -318,6 +362,8 @@ class PreConnectionAssistant(Gtk.Box):
             self.connect_last.hide()
 
         self._process_warnings(prereqs)
+        if self.password.enabled:
+            return
         self.tree.grab_focus()
 
     def mark_finished(self) -> None:

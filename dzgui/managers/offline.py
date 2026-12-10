@@ -4,8 +4,8 @@ from pathlib import Path
 from typing import Callable, TYPE_CHECKING, Union
 
 import dzgui.api.pefile as PeFile
-from dzgui.api.mods import is_mission, get_custom_mods
-from dzgui.api.steam import is_dayz_running, launch_offline
+from dzgui.api.mods import is_inside_dayz_path, is_mission, get_custom_mods
+from dzgui.api.steam import is_dayz_running, launch_offline, MissionLaunchParams
 from dzgui.const.constants import APP_NAME, APPID_DAYZ_EXP
 from dzgui.const.enum import Preferences
 from dzgui.managers.threading import call_on_thread, StoredFunc, ThreadingManager
@@ -48,6 +48,10 @@ class OfflineManager:
     def get_mission(self) -> None:
         folder = self.open_folderpicker(dialogs.mission_dialog)
         if folder is None:
+            return
+        steam_path = self.controller.query_config(Preferences.DEFAULT)
+        if is_inside_dayz_path(Path(steam_path), folder):
+            self.emitter.emit("custom_mission_loaded", str(folder), False)
             return
         is_valid = is_mission(folder)
         self.emitter.emit("custom_mission_loaded", str(folder), is_valid)
@@ -108,7 +112,8 @@ class OfflineManager:
         if len(mission) > 0:
             relative_link = symlink_mission(Path(steam_path), mission)
 
-        launch_offline(client, appid, name, combined_mods, relative_link)
+        params = MissionLaunchParams(client, appid, name, combined_mods, relative_link)
+        launch_offline(params)
         while True:
             if is_dayz_running():
                 break
