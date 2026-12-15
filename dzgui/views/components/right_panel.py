@@ -103,10 +103,8 @@ class RightPanel(Gtk.Box):
         self, emitter: "Emitter", page: "ServerTreeView"
     ) -> None:
         """Initially set filter area to disabled"""
-        if page.loaded is True:
-            return
-        self.filters_vbox.set_sensitive(False)
-        self.refresh_button.set_sensitive(False)
+        self.filters_vbox.toggle_sensitivity(page.loaded)
+        self.refresh_button.toggle_sensitivity(page.loaded)
 
     def _on_lan_page_init(self, emitter: "Emitter") -> None:
         self.filters_vbox.set_sensitive(False)

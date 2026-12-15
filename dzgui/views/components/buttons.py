@@ -141,7 +141,7 @@ class RefreshButton(IconTextButton):
 
         self.controller = controller
         emitter = self.controller.get_emitter()
-        self.loading = False
+        self.is_decrementing = False
         self.is_clicked = False
 
         self.time = 30
@@ -156,7 +156,6 @@ class RefreshButton(IconTextButton):
         emitter.connect("servers_timed_out", self._on_timeout)
 
     def _on_timeout(self, emitter: "Emitter") -> None:
-        self.is_clicked = True
         self.start_decrement()
 
     def _on_load(self, emitter: "Emitter", tab: "ServerTab") -> None:
@@ -169,14 +168,18 @@ class RefreshButton(IconTextButton):
         # TODO: get server tab enum
         # if LAN tab, reload existing entries in place
 
-    def start_decrement(self) -> None:
-        if self.is_clicked is False:
+    def toggle_sensitivity(self, state: bool) -> None:
+        if self.is_decrementing:
             return
-        if self.loading:
+        self.set_sensitive(state)
+
+    def start_decrement(self) -> None:
+        if not self.is_clicked:
+            return
+        if self.is_decrementing:
             return
         self.set_sensitive(False)
-        self.loading = True
-        self.is_clicked = False
+        self.is_decrementing = True
         self.show_time(True)
         GLib.timeout_add_seconds(1, self.decrement)
 
@@ -186,7 +189,8 @@ class RefreshButton(IconTextButton):
             self.time = 30
             self.show_time(False)
             self.set_sensitive(True)
-            self.loading = False
+            self.is_decrementing = False
+            self.is_clicked = False
             return False
         self.show_time(True)
         return True
