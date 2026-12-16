@@ -223,10 +223,8 @@ class FilterPanel(Gtk.Box):
         if text == self.sel_map:
             return
 
-        i: int
-        row: Gtk.TreeModelRow
         for i, row in enumerate(model):  # type: ignore
-            if text == row[0]:  # type: ignore
+            if text == row[0]:
                 self.maps_combo.set_active(i)
                 return
 

@@ -66,7 +66,7 @@ class FilterManager:
 
     def get_active_map_index(self) -> int:
         # NOTE: handles cases where index shifted due to more maps being added
-        for i, row in enumerate(self.map_store):
+        for i, row in enumerate(self.map_store):  # type: ignore
             if row[0] == self.active_map:
                 return i
         return 0
