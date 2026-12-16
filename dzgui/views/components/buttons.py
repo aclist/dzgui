@@ -156,6 +156,7 @@ class RefreshButton(IconTextButton):
         emitter.connect("servers_timed_out", self._on_timeout)
 
     def _on_timeout(self, emitter: "Emitter") -> None:
+        self.is_clicked = True
         self.start_decrement()
 
     def _on_load(self, emitter: "Emitter", tab: "ServerTab") -> None:
