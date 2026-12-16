@@ -234,11 +234,8 @@ class FilterPanel(Gtk.Box):
         self.maps_combo.set_model(store)
         tv = self.controller.get_active_treeview()
 
-        ind: int
-        name: str
-        ind, name = tv.filter_man.get_active_map()
+        ind = tv.filter_man.get_active_map_index()
         # NOTE: setting active index triggers a 'changed' signal on self.maps_combo
-        self.block_map_change_propagation = True
         self.maps_combo.set_active(ind)
         self.button_grid.reload_filters()
 
@@ -328,7 +325,6 @@ class FilterPanel(Gtk.Box):
         if ind < 0:
             return
         name = self.maps_entry.get_text()
-        self.prior_map = self.sel_map
         self.sel_map = name
 
         # TODO: abstraction into controller:
@@ -336,11 +332,8 @@ class FilterPanel(Gtk.Box):
         tv = self.controller.get_active_treeview()
         filter_man = tv.get_filter_man()
         filter_man.set_prior_map(name)
-        filter_man.set_active_map(ind, name)
+        filter_man.set_active_map(name)
 
-        if self.block_map_change_propagation:
-            self.block_map_change_propagation = False
-            return
         self.emitter.emit("map_selection_changed", name)
 
     def set_filters(self, filters: dict[str, bool]) -> None:
