@@ -47,7 +47,7 @@ class FilterManager:
         }
 
         self.active_keyword = ""
-        self.active_map = (0, metadata.all_maps)
+        self.active_map = metadata.all_maps
         self.prior_map = metadata.all_maps
 
         self.enabled_filters = dict(self.default_filters)
@@ -55,17 +55,24 @@ class FilterManager:
     def get_tooltips(self) -> dict[str, str]:
         return self.tooltips
 
+    def get_prior_map(self) -> str:
+        return self.prior_map
+
     def set_prior_map(self, name: str) -> None:
         self.prior_map = name
 
     def get_active_map_name(self) -> str:
-        return self.active_map[1]
-
-    def get_active_map(self) -> tuple[int, str]:
         return self.active_map
 
-    def set_active_map(self, ind: int, name: str) -> None:
-        self.active_map = (ind, name)
+    def get_active_map_index(self) -> int:
+        # NOTE: handles cases where index shifted due to more maps being added
+        for i, row in enumerate(self.map_store):
+            if row[0] == self.active_map:
+                return i
+        return 0
+
+    def set_active_map(self, name: str) -> None:
+        self.active_map = name
 
     def get_active_keyword(self) -> str:
         return self.active_keyword
@@ -90,7 +97,6 @@ class FilterManager:
         model = ModelFactory().make_map_store()
         model.append([metadata.all_maps])
         self.map_store = model
-        self.active_map = (0, metadata.all_maps)
 
     def append_map(self, row: list[str]) -> None:
         self.map_store.append(row)
@@ -98,15 +104,17 @@ class FilterManager:
     def set_unique_maps(self, maps: list[str]) -> None:
         if maps is None:
             return
-        if len(maps) < 1:
-            self.reinit_map_store()
-            return
-
         self.reinit_map_store()
+        if len(maps) < 1:
+            return
         maps.sort()
         clean = [m for m in maps if m != metadata.all_maps]
         for m in clean:
             self.append_map([m])
+        name = self.get_prior_map()
+        # NOTE: fall back to all maps if prior selection was culled
+        if name not in clean:
+            self.active_map = metadata.all_maps
 
     def get_all_filters(self) -> tuple[str, ...]:
         map_name = self.get_active_map_name()
