@@ -231,10 +231,11 @@ class ServerModelManager:
         config_man.remove_saved_server(fqip)
         proxy_man = self._get_proxy_man()
         if proxy_man.has_control_model() is False:
-            self._cleanup_when_no_model
+            self._cleanup_when_no_model()
             return
         proxy_man.remove_row_from_control(record)
         control_model = proxy_man.get_control()
+
         self._sort_unique_maps(control_model)
         self._cleanup_single_ip()
 
@@ -474,5 +475,5 @@ class ServerModelManager:
     def refilter(self, mode: FilterMode) -> None:
         self.first_iteration = False
         proxy_man = self._get_proxy_man()
-        proxy_man.filter(mode)
+        proxy_man.filter(mode, skip_cache=True)
         self.thread_man.set_cleanup_func(StoredFunc(self._cleanup_on_success))
