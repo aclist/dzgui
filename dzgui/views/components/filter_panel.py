@@ -6,6 +6,7 @@ from dzgui.const.constants import (
 )
 from dzgui.const.icons import ICON_SEARCH
 from dzgui.util.format import format_exception
+from dzgui.strings import metadata
 from dzgui.strings.filters import (
     all_maps,
     filters_heading,
@@ -231,7 +232,8 @@ class FilterPanel(Gtk.Box):
     def _on_maps_loaded(self, emitter: "Emitter", store: Gtk.ListStore) -> None:
         self.maps_combo.set_model(store)
         tv = self.controller.get_active_treeview()
-
+        if not tv.is_loaded():
+            self.maps_entry.set_text(metadata.all_maps)
         ind = tv.filter_man.get_active_map_index()
         # NOTE: setting active index triggers a 'changed' signal on self.maps_combo
         self.maps_combo.set_active(ind)
