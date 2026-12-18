@@ -216,6 +216,9 @@ class FilterPanel(Gtk.Box):
         ):
             self.pack_start(el, expand=False, fill=False, padding=0)
 
+    def toggle_sensitivity(self, state: bool) -> None:
+        self.set_sensitive(state)
+
     def _on_maps_activated(self, entry: Gtk.Entry) -> None:
         text = entry.get_text()
         model = self.maps_combo.get_model()

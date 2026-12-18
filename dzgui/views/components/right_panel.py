@@ -103,10 +103,8 @@ class RightPanel(Gtk.Box):
         self, emitter: "Emitter", page: "ServerTreeView"
     ) -> None:
         """Initially set filter area to disabled"""
-        if page.loaded is True:
-            return
-        self.filters_vbox.set_sensitive(False)
-        self.refresh_button.set_sensitive(False)
+        self.filters_vbox.toggle_sensitivity(page.loaded)
+        self.refresh_button.toggle_sensitivity(page.loaded)
 
     def _on_lan_page_init(self, emitter: "Emitter") -> None:
         self.filters_vbox.set_sensitive(False)
@@ -114,9 +112,9 @@ class RightPanel(Gtk.Box):
     def _on_servers_loaded(self, emitter: "Emitter", context: "ServerTab") -> None:
         # TODO: similar logic on notebook page change
         # TODO: wipe maps store when changing tabs if model is None
-
         state = self.controller.has_server_model()
-        self.filters_vbox.set_sensitive(state)
+        self.filters_vbox.toggle_sensitivity(state)
+        self.refresh_button.toggle_sensitivity(state)
 
     def _on_version_clicked(self, widget: Gtk.EventBox, event: Gdk.EventButton) -> None:
         def revert() -> Literal[False]:
