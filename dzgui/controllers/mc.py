@@ -448,9 +448,6 @@ class Controller(GObject.GObject):
         tv = self.get_servers().get_recent()
         ServerModelManager(self, tv).add_to_history((row, record))
 
-    # def append_to_history(self, record: "Record") -> None:
-    #     self.config_man.append_to_history_file(record)
-
     def remove_from_history(self, record: "Record") -> None:
         # NOTE: remove action is only possible from history tree context menu,
         # i.e., the active tree

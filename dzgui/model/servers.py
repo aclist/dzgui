@@ -225,18 +225,18 @@ class ServerModelManager:
             )
             return
 
-    @call_on_thread(dialogs.querying)
     def remove_by_record(self, record: Servers.Record) -> None:
-        self.preserve_on_fail = True
-        try:
-            res = Servers.query_by_record(record)
-            self._parse_single_record(res, delete=True)
-        except Exception as e:
-            logger.critical(e)
-            self.thread_man.set_cleanup_func(
-                StoredFunc(self._cleanup_on_failure), destroy_first=True
-            )
+        config_man = self.controller.get_config_man()
+        fqip = Servers.record_to_fqip(record)
+        config_man.remove_saved_server(fqip)
+        proxy_man = self._get_proxy_man()
+        if proxy_man.has_control_model() is False:
+            self._cleanup_when_no_model
             return
+        proxy_man.remove_row_from_control(record)
+        control_model = proxy_man.get_control()
+        self._sort_unique_maps(control_model)
+        self._cleanup_single_ip()
 
     def update_history(
         self,
