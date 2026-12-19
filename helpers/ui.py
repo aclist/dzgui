@@ -1382,6 +1382,22 @@ class RightPanel(Gtk.Box):
         self.pack_start(self.ping, False, True, 0)
         self.pack_start(self.debug_toggle, False, True, 0)
         self.pack_start(self.question, False, True, 0)
+        self.gutter_box = Gtk.Box(
+            orientation=Gtk.Orientation.HORIZONTAL,
+            halign=Gtk.Align.CENTER,
+            valign=Gtk.Align.END,
+            vexpand=True,
+            spacing=10,
+        )
+        self.pack_start(self.gutter_box, False, True, 0)
+        self.update_button = Gtk.Button(label="DZGUI 7 now available")
+
+        self.update_button.connect("clicked", self._on_update_button_clicked)
+        self.gutter_box.add(self.update_button)
+
+    def _on_update_button_clicked(self, button: Gtk.Button) -> None:
+        update_dialog = UpdateDialog()
+        update_dialog.run()
 
     def enable_ping_button(self, state: bool) -> None:
         self.ping.set_visible(state)
@@ -3146,6 +3162,62 @@ class GenericDialog(Gtk.MessageDialog):
 
     def update_label(self, text: str) -> None:
         self.format_secondary_text(text)
+
+
+class UpdateDialog(GenericDialog):
+    def __init__(self):
+        super().__init__("DZGUI 7 is now available", Popup.NOTIFY)
+
+        content = self.get_content_area()
+        self.set_size_request(450, 500)
+
+        vbox = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=10)
+        disclaimer = (
+            f"This version of DZGUI ({_VERSION}) has been superseded by DZGUI 7. "
+            "To take advantage of the latest features and bugfixes, "
+            "users are encouraged to migrate to DZGUI 7 via the link below. "
+            "DZGUI 6 will not continue to receive updates."
+        )
+        blurb = Gtk.Label(
+            label=disclaimer,
+            wrap_mode=Pango.WrapMode.WORD_CHAR,
+            wrap=True,
+            xalign=0.5,
+            justify=Gtk.Justification.CENTER,
+            max_width_chars=30,
+        )
+        blurb.set_line_wrap(True)
+        open_button = Gtk.Button(label="Open in browser")
+        open_button.connect("clicked", self._on_open_clicked)
+
+        clipboard_button = Gtk.Button(
+            label="Copy URL to clipboard", halign=Gtk.Align.CENTER
+        )
+        clipboard_button.connect("clicked", self._on_copy_clicked)
+
+        self.url_label = Gtk.Label()
+        self.url_label.set_markup(comp("https://aclist.github.io/dzgui/installation"))
+        for el in blurb, self.url_label:
+            vbox.add(el)
+
+        hbox = Gtk.Box(
+            orientation=Gtk.Orientation.HORIZONTAL, halign=Gtk.Align.CENTER, spacing=10
+        )
+        for el in open_button, clipboard_button:
+            hbox.add(el)
+        vbox.add(hbox)
+
+        content.pack_start(vbox, True, True, 0)
+        content.show_all()
+        self.connect("response", lambda _, __: self.destroy())
+
+    def _on_open_clicked(self, button: Gtk.Button) -> None:
+        call_bash_func("Open link", "DZGUI 7")
+
+    def _on_copy_clicked(self, button: Gtk.Button) -> None:
+        self.clipboard = Gtk.Clipboard.get(Gdk.SELECTION_CLIPBOARD)
+        text = self.url_label.get_text()
+        self.clipboard.set_text(text, -1)
 
 
 class LanDialog(Gtk.MessageDialog):
