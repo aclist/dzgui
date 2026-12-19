@@ -2,7 +2,7 @@
 set -o pipefail
 
 src_path="$(readlink -e "$0")"
-version=6.0.5
+version=6.0.6
 
 #CONSTANTS
 aid=221100
@@ -629,10 +629,10 @@ fetch_helpers_by_sum(){
     [[ -f "$config_file" ]] && source "$config_file"
     declare -A sums
     sums=(
-        ["funcs"]="cff21e5ecfbbf72951f9f772b46024c9"
+        ["funcs"]="a0ae6416b12983e1c12e97f6710ec0f2"
         ["query_v2.py"]="55d339ba02512ac69de288eb3be41067"
         ["servers.py"]="ed442c3aecf33f777d59dcf53650d263"
-        ["ui.py"]="cf52a3d5883afe02a013d8673df494fa"
+        ["ui.py"]="06cc41500f16ccc8b0d7c1306afb3d9f"
         ["vdf2json.py"]="2f49f6f5d3af919bebaab2e9c220f397"
         ["pefile.py"]="b452974a84bff1d821872fcebf59e380"
     )
