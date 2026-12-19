@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 set -o pipefail
-version="6.0.5"
+version="6.0.6"
 
 #CONSTANTS
 aid=221100
@@ -87,6 +87,7 @@ battlemetrics_server_url="https://www.battlemetrics.com/servers/dayz"
 steam_api_url="https://steamcommunity.com/dev/apikey"
 battlemetrics_api_url="https://www.battlemetrics.com/developers"
 bm_api="https://api.battlemetrics.com/servers"
+dzgui7_url="https://aclist.github.io/dzgui/installation"
 
 steam_cmd="$preferred_client"
 
@@ -871,6 +872,8 @@ open_link(){
         "Sponsor (GitHub) ⧉")
             url="$sponsor_url"
             ;;
+        "DZGUI 7")
+            url="$dzgui7_url"
     esac
 
     #if [[ $is_steam_deck -eq 1 ]]; then
