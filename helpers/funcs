@@ -72,7 +72,7 @@ game_dir="$steam_path/steamapps/common/DayZ"
 
 #URLS
 author="aclist"
-repo="dztui"
+repo="dzgui"
 gh_prefix="https://github.com"
 issues_url="$gh_prefix/$author/$repo/issues"
 url_prefix="https://raw.githubusercontent.com/$author/$repo"

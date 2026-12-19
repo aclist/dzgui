@@ -58,7 +58,7 @@ geo_helper="$helpers_path/ips.csv"
 #REMOTE
 remote_host=gh
 author="aclist"
-repo="dztui"
+repo="dzgui"
 url_prefix="https://raw.githubusercontent.com/$author/$repo"
 stable_url="$url_prefix/dzgui"
 testing_url="$url_prefix/testing"
@@ -629,7 +629,7 @@ fetch_helpers_by_sum(){
     [[ -f "$config_file" ]] && source "$config_file"
     declare -A sums
     sums=(
-        ["funcs"]="a0ae6416b12983e1c12e97f6710ec0f2"
+        ["funcs"]="d7fdfd1f18427a05a99392fea26cd64c"
         ["query_v2.py"]="55d339ba02512ac69de288eb3be41067"
         ["servers.py"]="ed442c3aecf33f777d59dcf53650d263"
         ["ui.py"]="06cc41500f16ccc8b0d7c1306afb3d9f"
@@ -637,7 +637,7 @@ fetch_helpers_by_sum(){
         ["pefile.py"]="b452974a84bff1d821872fcebf59e380"
     )
     local author="aclist"
-    local repo="dztui"
+    local repo="dzgui"
     local realbranch
     local file
     local sum
