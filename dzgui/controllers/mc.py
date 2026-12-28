@@ -252,6 +252,9 @@ class Controller(GObject.GObject):
     def get_mod_store(self) -> Gtk.TreeModel | None:
         return self.mediator.modtreeview.get_model()
 
+    def is_model_empty(self) -> int:
+        return self.get_active_treeview().is_model_empty()
+
     def set_fav(self, name: str, record: str, simple_ip: str) -> None:
         try:
             self.config_man.set_fav(name, record)
