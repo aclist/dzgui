@@ -192,6 +192,8 @@ class RefreshButton(IconTextButton):
             self.set_sensitive(True)
             self.is_decrementing = False
             self.is_clicked = False
+            if self.controller.is_model_empty():
+                self.set_sensitive(False)
             return False
         self.show_time(True)
         return True
