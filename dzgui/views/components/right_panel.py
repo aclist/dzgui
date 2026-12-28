@@ -48,6 +48,7 @@ class RightPanel(Gtk.Box):
         self.sel_panel = ModSelectionPanel(controller)
 
         self.refresh_button = RefreshButton(controller)
+        self.refresh_button.toggle_sensitivity(False)
         self.keys = KeysButton(controller)
 
         self.copying = False
