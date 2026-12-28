@@ -322,6 +322,19 @@ class ServerTreeView(ContextMixin, TreeView):  # type: ignore
             logger.critical(e)
             return None
 
+    def get_all_records(self) -> list[Record]:
+        records = []
+        for r in self.get_model():
+            try:
+                addr = r[IND_ADDR]
+                ip, gameport = addr.split(":")
+                qport = r[IND_QPORT]
+                records.append(Record(ip, int(gameport), int(qport)))
+            except Exception as e:
+                logger.critical(e)
+                continue
+        return records
+
     def is_loaded(self) -> bool:
         return self.loaded
 
@@ -334,6 +347,9 @@ class ServerTreeView(ContextMixin, TreeView):  # type: ignore
         model = self.get_model()
         control = self.proxy_man.get_control()
         return model, control
+
+    def is_model_empty(self) -> int:
+        return not bool(len(self.get_model()))
 
     def ping_server(
         self,
