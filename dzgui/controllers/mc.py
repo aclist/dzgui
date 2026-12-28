@@ -399,6 +399,8 @@ class Controller(GObject.GObject):
         ServerModelManager(self, self.get_active_treeview()).refilter(mode)
 
     def _on_map_selection_changed(self, emitter: Emitter, selection: str) -> None:
+        if not self.get_active_treeview().is_loaded():
+            return
         smm = ServerModelManager(self, self.get_active_treeview())
         smm.refilter(FilterMode.TOGGLE_ON)
 
