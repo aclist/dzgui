@@ -76,6 +76,8 @@ def out_of_band_symlinks(
 ) -> list[str]:
     dayz_path = PeFile.get_nested_app_path(steam_path, APPID_DAYZ)
     links = []
+    for file in dayz_path.iterdir():
+        expunge_link(file)
     for uid in uids:
         md5sum = _hash(uid, prefix)
         source = dayz_path.joinpath(md5sum)
