@@ -177,7 +177,7 @@ def get_remote_signatures(mods: list[str]) -> list[tuple[str, str, int, int]]:
 
 
 def connect_debug(
-        client: str, addr: str, appid: int, name: str, mods: list[str], custom_mods: bool
+    client: str, addr: str, appid: int, name: str, mods: list[str], custom_mods: bool
 ) -> str:
     concat = concat_mods(mods, custom_mods)
     client_args = concat_bash_args(client)
