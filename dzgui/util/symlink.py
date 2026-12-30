@@ -39,6 +39,7 @@ def expunge_link(file: Path) -> None:
     # NOTE: unlink stale symlinks
     if file.exists() is False:
         file.unlink()
+        return
     # custom mods
     if str(file.stem)[:2] == "@C":
         file.unlink()
