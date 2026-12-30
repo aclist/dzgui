@@ -112,7 +112,7 @@ class PreConnectionAssistant(Gtk.Box):
         self.controller = controller
         self.controller.register_widget("preconnect", self)
 
-        self.button_initial_state: tuple[bool, str]
+        self.button_initial_state = (True, preconnect.connect)
         self.prereqs: "Prerequisites"
         self.back = Gtk.Button(
             label=preconnect.back, halign=Gtk.Align.START, hexpand=True
@@ -432,7 +432,6 @@ class PreConnectionAssistant(Gtk.Box):
         if self.password.enabled:
             return
 
-        self.button_initial_state = (self.ok.is_sensitive(), self.ok.get_label())
         self.tree.grab_focus()
 
     def mark_finished(self) -> None:
