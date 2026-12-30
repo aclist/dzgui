@@ -54,3 +54,7 @@ downloads_paused = (
     "It looks like DayZ may have a pending update on Steam that was paused.\n"
     "To enqueue mods for download, unpause any pending DayZ update and allow it to complete."
 )
+
+# Custom mods
+button_custom_mods = "Set custom mod folder"
+button_custom_mods_tooltip = "Use custom mods instead of Workshop mods. Use for servers you control, e.g. local LAN."
