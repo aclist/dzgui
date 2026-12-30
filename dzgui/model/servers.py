@@ -451,7 +451,9 @@ class ServerModelManager:
 
     def _cleanup_on_lan_failure(self, show_dialog: bool = True) -> None:
         if self.preserve_on_fail is False:
-            self.tv.set_model(None)
+            self.proxy_man.clear_proxy_model()
+            proxy_model = self.proxy_man.get_proxy_model()
+            self.tv.set_model(proxy_model)
             filter_man = self.tv.get_filter_man()
             filter_man.set_unique_maps([])
 
