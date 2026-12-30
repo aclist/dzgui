@@ -56,6 +56,9 @@ class PassFrame(VBox):
         self.add(self.label)
         self.add(self.entry)
 
+    def get_entry(self) -> Gtk.Entry:
+        return self.entry
+
     def get_password(self) -> str:
         return self.entry.get_text()
 
@@ -279,6 +282,7 @@ class PreConnectionAssistant(Gtk.Box):
         else:
             self.custom_mods_hbox.set_folder(folder)
             self.set_page_state_custom()
+            self.password.get_entry().grab_focus()
 
     def _on_mods_synched(self, emitter: "Emitter") -> None:
         self.tree.mark_mods_synched()
@@ -289,12 +293,14 @@ class PreConnectionAssistant(Gtk.Box):
             self.progress_box,
             self.error_placeholder,
             self.warning_placeholder,
+            self.scrolled,
+            self.mod_count
         )
         for child in widgets:
             child.set_visible(True)
+        for el in self.scrolled, self.mod_count, self.connect_last, self.ok:
+            el.set_sensitive(True)
 
-        self.connect_last.set_sensitive(True)
-        self.ok.set_sensitive(True)
         self.ok.set_label(preconnect.update_mods)
 
     def _on_keypress(self, widget: Self, event: Gdk.EventKey) -> None:
