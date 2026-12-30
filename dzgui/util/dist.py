@@ -4,7 +4,7 @@ from math import radians, cos, sin, asin, sqrt
 from typing import TYPE_CHECKING
 
 from dzgui.const.constants import APP_NAME
-from dzgui.util.ip import get_coords
+from dzgui.util.ip import get_coords, PrivateIPError
 from dzgui.util.localize import number
 
 if TYPE_CHECKING:
@@ -76,6 +76,8 @@ class CalcDist:
             return None
         try:
             remote = get_coords(prefs.paths.db, remote_ip)
+        except PrivateIPError:
+            return Haversine(0.0, 0.0, 0.0, 0.0)
         except Exception as e:
             logger.critical(e)
             return None
