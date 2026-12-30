@@ -1,4 +1,6 @@
 import logging
+from dataclasses import dataclass
+from enum import Enum
 from pathlib import Path
 
 from dzgui.api.mods import get_local_mod_path, get_local_mod_ids, _hash
@@ -16,13 +18,32 @@ import dzgui.api.pefile as PeFile
 logger = logging.getLogger(APP_NAME)
 
 
+@dataclass(slots=True, frozen=True)
+class PrefixMeta:
+    prefix: str
+
+
+class Prefix(Enum):
+    OFFLINE = PrefixMeta("@O")
+    CUSTOM = PrefixMeta("@C")
+    WORKSHOP = PrefixMeta("@")
+
+    @property
+    def prefix(self) -> str:
+        return self.value.prefix
+
+
 def expunge_link(file: Path) -> None:
     if not file.is_symlink():
         return
     # NOTE: unlink stale symlinks
     if file.exists() is False:
         file.unlink()
+    # custom mods
     if str(file.stem)[:2] == "@C":
+        file.unlink()
+    # offline mods
+    if str(file.stem)[:2] == "@O":
         file.unlink()
 
 
@@ -40,20 +61,20 @@ def rebuild_symlinks(config: Path) -> None:
     # NOTE: create symlinks for missing mods
     for mod_id in get_local_mod_ids(steam_path):
         uid = str(mod_id)
-        md5sum = _hash(str(uid))
+        md5sum = _hash(str(uid), Prefix.WORKSHOP)
         source = Path(dayz_path / md5sum)
         if source.exists() is False:
             source.symlink_to(workshop / uid)
     clone_symlinks(steam_path)
 
 
-def create_custom_symlinks(
-    steam_path: Path, custom_dir: Path, uids: list[str]
+def out_of_band_symlinks(
+    steam_path: Path, custom_dir: Path, uids: list[str], prefix: Prefix
 ) -> list[str]:
     dayz_path = PeFile.get_nested_app_path(steam_path, APPID_DAYZ)
     links = []
     for uid in uids:
-        md5sum = _hash(uid, use_custom=True)
+        md5sum = _hash(uid, prefix)
         source = dayz_path.joinpath(md5sum)
         target = custom_dir.joinpath(uid)
         links.append(md5sum)
@@ -61,6 +82,20 @@ def create_custom_symlinks(
             source.symlink_to(target)
     clone_symlinks(steam_path)
     return links
+
+
+def create_offline_symlinks(
+    steam_path: Path, custom_dir: Path, uids: list[str]
+) -> list[str]:
+    out_of_band_symlinks(steam_path, custom_dir, uids, Prefix.OFFLINE)
+
+
+def create_custom_symlinks(
+    config_path: Path, custom_dir: Path, uids: list[str]
+) -> list[str]:
+    path = lookup(config_path, Preferences.DEFAULT)
+    steam_path = Path(path)
+    out_of_band_symlinks(steam_path, custom_dir, uids, Prefix.CUSTOM)
 
 
 def symlink_mission(steam_path: Path, target: str) -> str:

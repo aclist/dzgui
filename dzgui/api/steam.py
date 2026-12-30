@@ -106,13 +106,15 @@ def get_steam_paths() -> list[tuple[Path, str]]:
     return paths
 
 
-def concat_mods(mods: list[str]) -> str:
+def concat_mods(mods: list[str], custom_mods: bool) -> str:
     # TODO: circular import workaround
     from dzgui.api.mods import _hash
+    from dzgui.util.symlink import Prefix
 
+    prefix = Prefix.CUSTOM if custom_mods else Prefix.WORKSHOP
     hashes = []
     for mod in mods:
-        md5sum = _hash(mod)
+        md5sum = _hash(mod, prefix)
         hashes.append(md5sum)
     return ";".join(hashes)
 
