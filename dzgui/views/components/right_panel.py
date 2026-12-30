@@ -41,6 +41,7 @@ class RightPanel(Gtk.Box):
         emitter.connect("servers_loaded", self._on_servers_loaded)
         emitter.connect("server_page_changed", self._on_server_page_changed)
         emitter.connect("lan_page_initialized", self._on_lan_page_init)
+        emitter.connect("lan_servers_timed_out", self._on_lan_timeout)
 
         self.button_vbox = ButtonBox(controller)
         self.filters_vbox = FilterPanel(controller)
@@ -94,6 +95,10 @@ class RightPanel(Gtk.Box):
                 )
         self.gutter_box.add(eb)
         self.pack_start(self.gutter_box, expand=False, fill=True, padding=0)
+
+    def _on_lan_timeout(self, emitter: "Emitter") -> None:
+        self.filters_vbox.toggle_sensitivity(False)
+        self.refresh_button.toggle_sensitivity(False)
 
     def _on_update_button_clicked(
         self, button: Gtk.Button, exe_path: str, url: str
