@@ -104,7 +104,6 @@ class ClipboardButton(IconTextButton):
         self.connect("destroy", self._on_destroy)
 
     def _on_destroy(self, button: Self) -> None:
-        print("destroying prior timeout")
         if self._timeout_id:
             GLib.source_remove(self._timeout_id)
             self._timeout_id = 0
