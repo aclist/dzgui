@@ -45,6 +45,7 @@ class Statusbar(Gtk.Grid):
         self.emitter.connect("distcalc_ended", self._on_distcalc_ended)
         self.emitter.connect("servers_loaded", self._on_servers_loaded)
         self.emitter.connect("mods_updated", self._on_mods_updated)
+        self.emitter.connect("lan_servers_timed_out", self._on_lan_servers_timed_out)
 
     def _on_mods_updated(self, emitter: "Emitter", msg: str, mods: int) -> None:
         self.set_by_context(NotebookPage.MODS, msg)
@@ -89,6 +90,9 @@ class Statusbar(Gtk.Grid):
 
     def _on_distcalc_started(self, emitter: "Emitter") -> None:
         self.spinner.start()
+
+    def _on_lan_servers_timed_out(self, emitter: "Emitter") -> None:
+        self.set_by_context(NotebookPage.SERVERS, "")
 
     def _on_distcalc_ended(
         self,

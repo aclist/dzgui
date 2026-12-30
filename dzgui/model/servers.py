@@ -453,6 +453,11 @@ class ServerModelManager:
             filter_man = self.tv.get_filter_man()
             filter_man.set_unique_maps([])
 
+        self.tv.set_loaded(False)
+        self.tv.set_headers_visible(False)
+        self.tv.grab_focus()
+        self.emitter.emit("lan_servers_timed_out")
+
         if show_dialog:
             dialog = ExceptionDialog(self.controller, dialogs.load_error_lan)
             dialog.show_all()
