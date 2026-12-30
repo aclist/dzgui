@@ -394,7 +394,9 @@ class ConnectionManager:
         self._connect_steam(menu_only, False)
 
     @call_on_thread(dialogs.waiting_for_mods, show_cancel=True)
-    def update_and_connect(self, password: str = "", mods_folder: str = "", menu_only: bool = False) -> None:
+    def update_and_connect(
+        self, password: str = "", mods_folder: str = "", menu_only: bool = False
+    ) -> None:
         self.server_pass = password
         if len(mods_folder) > 0:
             prefs = self.controller.get_prefs()
@@ -403,6 +405,6 @@ class ConnectionManager:
             self._connect_steam(menu_only, True)
             return
         if len(self.missing_mods) > 0:
-            self._update_mods(menu_only, False)
+            self._update_mods(menu_only)
         else:
             self._connect_steam(menu_only, False)

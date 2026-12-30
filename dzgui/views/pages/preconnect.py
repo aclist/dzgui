@@ -263,8 +263,8 @@ class PreConnectionAssistant(Gtk.Box):
             or self.prereqs.local_version != self.prereqs.remote_version
         ):
             return
-        for el in self.connect_last, self.ok:
-            el.set_sensitive(True)
+        for b in self.connect_last, self.ok:
+            b.set_sensitive(True)
 
     def _on_custom_mods_loaded(
         self,

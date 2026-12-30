@@ -11,7 +11,11 @@ from dzgui.const.enum import Preferences
 from dzgui.managers.threading import call_on_thread, StoredFunc, ThreadingManager
 from dzgui.model.model_factory import ModelFactory
 from dzgui.strings import dialogs
-from dzgui.util.symlink import create_offline_symlinks, rebuild_symlinks, symlink_mission
+from dzgui.util.symlink import (
+    create_offline_symlinks,
+    rebuild_symlinks,
+    symlink_mission,
+)
 from dzgui.views.dialogs.filepicker import FolderPicker
 
 if TYPE_CHECKING:
@@ -66,7 +70,7 @@ class OfflineManager:
             window.set_sensitive(True)
             return
         # NOTE: starts spinner in calling UI
-        if callback:
+        if callback is not None:
             callback()
         self.parse_custom_mods(folder, preconnect)
 

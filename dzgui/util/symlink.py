@@ -87,7 +87,7 @@ def out_of_band_symlinks(
 def create_offline_symlinks(
     steam_path: Path, custom_dir: Path, uids: list[str]
 ) -> list[str]:
-    out_of_band_symlinks(steam_path, custom_dir, uids, Prefix.OFFLINE)
+    return out_of_band_symlinks(steam_path, custom_dir, uids, Prefix.OFFLINE)
 
 
 def create_custom_symlinks(
@@ -95,7 +95,7 @@ def create_custom_symlinks(
 ) -> list[str]:
     path = lookup(config_path, Preferences.DEFAULT)
     steam_path = Path(path)
-    out_of_band_symlinks(steam_path, custom_dir, uids, Prefix.CUSTOM)
+    return out_of_band_symlinks(steam_path, custom_dir, uids, Prefix.CUSTOM)
 
 
 def symlink_mission(steam_path: Path, target: str) -> str:
