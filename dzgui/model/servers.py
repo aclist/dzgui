@@ -81,6 +81,8 @@ class ServerModelManager:
     def refresh_lan(self) -> None:
         self.first_iteration = True
         records = self.tv.get_all_records()
+        if not records:
+            raise ValueError("Trying to refresh an empty model")
         rows = []
         for r in records:
             res = Servers.query_by_record(r)
