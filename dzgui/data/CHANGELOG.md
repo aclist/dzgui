@@ -45,6 +45,7 @@
 - List timestamp of last DayZ client update
 - Support Snap package version of Steam
 - Export debug log to a named file
+- Load custom local mods (for private/LAN servers)
 
 ### Changed
 - Moved to prebuilt package and release structure
