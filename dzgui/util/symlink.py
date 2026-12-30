@@ -33,12 +33,14 @@ class Prefix(Enum):
         return self.value.prefix
 
 
-def expunge_link(file: Path) -> None:
+def expunge_link(file: Path, keep_custom: bool = False) -> None:
     if not file.is_symlink():
         return
     # NOTE: unlink stale symlinks
     if file.exists() is False:
         file.unlink()
+        return
+    if keep_custom:
         return
     # custom mods
     if str(file.stem)[:2] == "@C":
@@ -102,7 +104,7 @@ def create_custom_symlinks(
 def symlink_mission(steam_path: Path, target: str) -> str:
     dayz_path = PeFile.get_nested_app_path(steam_path, APPID_DAYZ)
     for file in dayz_path.iterdir():
-        expunge_link(file)
+        expunge_link(file, keep_custom=True)
     path = Path(target)
     stem = path.name
     parent = path.parent
