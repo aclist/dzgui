@@ -4,14 +4,14 @@ from pathlib import Path
 from typing import Callable, TYPE_CHECKING, Union
 
 import dzgui.api.pefile as PeFile
-from dzgui.api.mods import is_inside_dayz_path, is_mission, get_custom_mods
+from dzgui.api.mods import is_inside_dayz_path, is_mission, get_offline_mods
 from dzgui.api.steam import is_dayz_running, launch_offline, MissionLaunchParams
 from dzgui.const.constants import APP_NAME, APPID_DAYZ_EXP
 from dzgui.const.enum import Preferences
 from dzgui.managers.threading import call_on_thread, StoredFunc, ThreadingManager
 from dzgui.model.model_factory import ModelFactory
 from dzgui.strings import dialogs
-from dzgui.util.symlink import create_custom_symlinks, rebuild_symlinks, symlink_mission
+from dzgui.util.symlink import create_offline_symlinks, rebuild_symlinks, symlink_mission
 from dzgui.views.dialogs.filepicker import FolderPicker
 
 if TYPE_CHECKING:
@@ -56,7 +56,9 @@ class OfflineManager:
         is_valid = is_mission(folder)
         self.emitter.emit("custom_mission_loaded", str(folder), is_valid)
 
-    def find_custom_mods(self, callback: Callable[[], None]) -> None:
+    def find_custom_mods(
+        self, callback: Callable[[], None], preconnect: bool = False
+    ) -> None:
         folder = self.open_folderpicker(dialogs.custom_mod_dialog)
         window = self.controller.get_window()
         window.set_sensitive(False)
@@ -64,21 +66,25 @@ class OfflineManager:
             window.set_sensitive(True)
             return
         # NOTE: starts spinner in calling UI
-        callback()
-        self.parse_custom_mods(folder)
+        if callback:
+            callback()
+        self.parse_custom_mods(folder, preconnect)
 
     @call_on_thread(dialogs.parsing_mods, show_dialog=False)
-    def parse_custom_mods(self, folder: str) -> None:
-        mods = get_custom_mods(Path(folder))
+    def parse_custom_mods(self, folder: str, preconnect: bool = False) -> None:
+        mods = get_offline_mods(Path(folder))
         store = ModelFactory().make_mod_store()
         store.extend(mods)
-        func = StoredFunc(self.post_mod_loading, store, folder)
+        func = StoredFunc(self.post_mod_loading, store, folder, preconnect)
         self.thread_man.set_cleanup_func(func)
 
-    def post_mod_loading(self, store: "FastInsertListStore", folder: str) -> None:
+    def post_mod_loading(
+        self, store: "FastInsertListStore", folder: str, preconnect: bool = False
+    ) -> None:
         window = self.controller.get_window()
         window.set_sensitive(True)
-        self.emitter.emit("custom_mods_loaded", store, folder)
+        signal = "custom_mods_loaded" if preconnect else "offline_mods_loaded"
+        self.emitter.emit(signal, store, folder)
 
     @call_on_thread(dialogs.waiting_for_launch, show_cancel=True)
     def launch(
@@ -103,7 +109,7 @@ class OfflineManager:
             rebuild_symlinks(config)
 
         if len(custom_mods) > 0:
-            new_symlinks = create_custom_symlinks(
+            new_symlinks = create_offline_symlinks(
                 Path(steam_path), Path(custom_folder), custom_mods
             )
             combined_mods.extend(new_symlinks)
