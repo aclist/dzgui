@@ -305,9 +305,8 @@ class PreConnectionAssistant(Gtk.Box):
             child.set_visible(True)
         for el in self.scrolled, self.mod_count, self.connect_last, self.ok:
             el.set_sensitive(True)
-        self.button_initial_state = (self.ok.is_sensitive(), self.ok.get_label())
-
         self.ok.set_label(preconnect.update_mods)
+        self.button_initial_state = (self.ok.is_sensitive(), self.ok.get_label())
 
     def _on_keypress(self, widget: Self, event: Gdk.EventKey) -> None:
         if event.keyval == Gdk.KEY_Escape:
@@ -445,6 +444,7 @@ class PreConnectionAssistant(Gtk.Box):
             return
 
         self.tree.grab_focus()
+        self.button_initial_state = (self.ok.is_sensitive(), self.ok.get_label())
 
     def mark_finished(self) -> None:
         self.mod_count.set_label(preconnect.all_updated)
