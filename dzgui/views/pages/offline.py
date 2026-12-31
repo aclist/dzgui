@@ -133,6 +133,11 @@ class FolderHBox(HBox):
         self.scrolled_label.show()
         self.unset_button.hide()
 
+    def unset(self) -> None:
+        self.folder = ""
+        self.label.set_label("")
+        self.unset_button.hide()
+
     def _on_unset_clicked(self, button: Gtk.Button) -> None:
         self.folder = ""
         self.label.set_label("")

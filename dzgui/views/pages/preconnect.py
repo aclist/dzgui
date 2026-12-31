@@ -115,7 +115,7 @@ class PreConnectionAssistant(Gtk.Box):
         self.controller = controller
         self.controller.register_widget("preconnect", self)
 
-        self.button_initial_state = (True, preconnect.connect)
+        self.button_initial_state: tuple[bool, str]
         self.prereqs: "Prerequisites"
         self.back = Gtk.Button(
             label=preconnect.back, halign=Gtk.Align.START, hexpand=True
@@ -236,6 +236,7 @@ class PreConnectionAssistant(Gtk.Box):
         emitter.connect("custom-mods-loaded", self._on_custom_mods_loaded)
         self.connect("key-press-event", self._on_keypress)
         self.connect("map", self._on_map)
+        self.connect("unmap", self._on_unmap)
 
     def _on_custom_button_clicked(self, button: Gtk.Button) -> None:
         from dzgui.managers.offline import OfflineManager
@@ -247,6 +248,7 @@ class PreConnectionAssistant(Gtk.Box):
         self.revert_page_state()
 
     def revert_page_state(self) -> None:
+        self.custom_mods_hbox.unset()
         for el in self.scrolled, self.mod_count:
             el.set_sensitive(True)
         state, label = self.button_initial_state
@@ -287,6 +289,9 @@ class PreConnectionAssistant(Gtk.Box):
     def _on_mods_synched(self, emitter: "Emitter") -> None:
         self.tree.mark_mods_synched()
 
+    def _on_unmap(self, widget: Self) -> None:
+        self.custom_mods_hbox.unset()
+
     def _on_map(self, widget: Self) -> None:
         widgets = (
             self.tree_frame,
@@ -294,12 +299,13 @@ class PreConnectionAssistant(Gtk.Box):
             self.error_placeholder,
             self.warning_placeholder,
             self.scrolled,
-            self.mod_count
+            self.mod_count,
         )
         for child in widgets:
             child.set_visible(True)
         for el in self.scrolled, self.mod_count, self.connect_last, self.ok:
             el.set_sensitive(True)
+        self.button_initial_state = (self.ok.is_sensitive(), self.ok.get_label())
 
         self.ok.set_label(preconnect.update_mods)
 
