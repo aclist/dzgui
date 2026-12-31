@@ -67,11 +67,14 @@ def is_flatpak_steam_running() -> bool:
 
 
 def get_steam_procs() -> list[list[str]]:
-    return [
-        p.cmdline()
-        for p in psutil.process_iter(["pid", "name"])
-        if STEAM_CMD in p.info["name"]
-    ]
+    try:
+        return [
+            p.cmdline()
+            for p in psutil.process_iter(["pid", "name"])
+            if STEAM_CMD in p.info["name"]
+        ]
+    except Exception:
+        return []
 
 
 def is_native_steam_running() -> bool:
