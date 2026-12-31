@@ -73,9 +73,10 @@ class OfflineErrorPopover(ErrorPopover):
 
 
 class FolderHBox(HBox):
-    def __init__(self, controller: "Controller", btn_label: str, eb_text: str) -> None:
+    def __init__(self, controller: "Controller", btn_label: str, eb_text: str, offline_mods: bool = False) -> None:
         super().__init__(spacing=10)
 
+        self.offline = offline_mods
         self.set_margin_start(5)
         self.set_margin_end(10)
         self.set_margin_bottom(5)
@@ -136,7 +137,8 @@ class FolderHBox(HBox):
         self.folder = ""
         self.label.set_label("")
         self.unset_button.hide()
-        self.emitter.emit("custom_mods_unloaded", self)
+        signal = "offline_mods_unloaded" if self.offline else "custom_mods_unloaded"
+        self.emitter.emit(signal, self)
 
     def get_button(self) -> Gtk.Button:
         return self.button
@@ -284,24 +286,19 @@ class CustomModFrame(ModFrame):
         self.emitter = controller.get_emitter()
 
         self.custom_hbox = FolderHBox(
-            controller, offline.custom_button, offline.custom_eventbox
+            controller, offline.custom_button, offline.custom_eventbox, offline_mods=True
         )
         self.custom_hbox.get_button().connect("clicked", self._on_custom_button_clicked)
 
         self.pack(self.custom_hbox)
 
-        self.emitter.connect("custom_mods_loaded", self._on_custom_mods_loaded)
-        self.emitter.connect("custom_mods_unloaded", self._on_custom_mods_unloaded)
+        self.emitter.connect("offline_mods_loaded", self._on_offline_mods_loaded)
+        self.emitter.connect("offline_mods_unloaded", self._on_offline_mods_unloaded)
 
         self.connect("map", self._on_map)
 
     def _on_map(self, widget: Self) -> None:
         self.hide_tree()
-
-    def _on_custom_mods_unloaded(self, emitter: "Emitter", widget: FolderHBox) -> None:
-        # TODO: kludgy workaround for generic button emitting global signal
-        if widget == self.custom_hbox:
-            self.hide_tree()
 
     def hide_tree(self) -> None:
         self.custom_hbox.hide_label()
@@ -321,7 +318,12 @@ class CustomModFrame(ModFrame):
         self.tree.set_model(store)
         self.tree_vbox.show()
 
-    def _on_custom_mods_loaded(
+    def _on_offline_mods_unloaded(self, emitter: "Emitter", widget: FolderHBox) -> None:
+        # TODO: kludgy workaround for generic button emitting global signal
+        if widget == self.custom_hbox:
+            self.hide_tree()
+
+    def _on_offline_mods_loaded(
         self,
         emitter: "Emitter",
         store: "FastInsertListStore",
@@ -351,7 +353,7 @@ class MissionFrame(HeadingFrame):
         self.emitter = controller.get_emitter()
 
         self.mission_hbox = FolderHBox(
-            controller, offline.mission_button, offline.mission_eventbox
+            controller, offline.mission_button, offline.mission_eventbox, offline_mods=True
         )
         self.mission_button = self.mission_hbox.get_button()
         self.mission_button.connect("clicked", self._on_mission_button_clicked)
@@ -461,7 +463,7 @@ class OfflineLoader(Gtk.Box):
         self.back.connect("clicked", self._on_back_clicked)
         self.ok.connect("clicked", self._on_ok_clicked)
         self.connect("key-press-event", self._on_keypress)
-        self.emitter.connect("custom_mods_unloaded", lambda _, __: self.check_button())
+        self.emitter.connect("offline_mods_unloaded", lambda _, __: self.check_button())
 
         self.button_box.extend([self.back, self.ok])
 

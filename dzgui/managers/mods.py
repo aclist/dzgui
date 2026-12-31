@@ -22,7 +22,7 @@ from dzgui.managers.threading import call_on_thread, StoredFunc, ThreadingManage
 from dzgui.model.model_factory import FastInsertListStore, ModelFactory
 from dzgui.strings import dialogs
 from dzgui.util.format import format_mods
-from dzgui.util.symlink import rebuild_symlinks
+from dzgui.util.symlink import Prefix, rebuild_symlinks
 
 
 import dzgui.api.pefile as PeFile
@@ -156,7 +156,7 @@ class ModManager:
         app_path = PeFile.get_nested_app_path(steam_path, APPID_DAYZ)
 
         try:
-            md5 = _hash(mod)
+            md5 = _hash(mod, Prefix.WORKSHOP)
             symlink = app_path / md5
             symlink.unlink()
         except Exception as e:

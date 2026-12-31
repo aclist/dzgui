@@ -4,7 +4,7 @@ import re
 
 from concurrent.futures import ThreadPoolExecutor, wait
 from pathlib import Path
-from typing import Any
+from typing import Any, TYPE_CHECKING
 
 from dzgui.api.steam import get_app_path
 from dzgui.api.servers import get_rules, fqip_to_record
@@ -19,6 +19,9 @@ from dzgui.config.query import lookup
 from dzgui.const.enum import Preferences
 from dzgui.init.migrate import clean_legacy_versions_file
 import dzgui.api.pefile as PeFile
+
+if TYPE_CHECKING:
+    from dzgui.util.symlink import Prefix
 
 logger = logging.getLogger(APP_NAME)
 
@@ -87,18 +90,19 @@ def get_mod_size(path: Path) -> float:
     return size
 
 
-def get_custom_mods(path: Path) -> list[Any]:
+def get_offline_mods(path: Path) -> list[Any]:
     # TODO: rename this function for clarity ("get local vs. get custom")
+    from dzgui.util.symlink import Prefix
     mods = get_local_mods(path)
     # TODO: error handling
-    return parse_mods(mods, use_custom=True)
+    return parse_mods(mods, Prefix.OFFLINE)
 
 
-def parse_mods(mods: list[Path], use_custom: bool = False) -> list[Any]:
+def parse_mods(mods: list[Path], prefix: "Prefix") -> list[Any]:
     clean = []
     for mod in mods:
         mod_dir = mod.name
-        symlink = _hash(mod_dir, use_custom)
+        symlink = _hash(mod_dir, prefix)
         meta = tokenize(mod)
         if meta is None:
             continue
@@ -108,18 +112,22 @@ def parse_mods(mods: list[Path], use_custom: bool = False) -> list[Any]:
     clean.sort(key=lambda row: str(row[0]).casefold())
     return clean
 
+def get_custom_mods(path: Path) -> list[str]:
+    return [path.name for path in path.iterdir() if path.is_dir()]
+
 
 def get_delimited_mods(steam_path: Path) -> list[Any]:
+    from dzgui.util.symlink import Prefix
     workshop_path = get_local_mod_path(steam_path)
     mods = get_local_mods(workshop_path)
-    return parse_mods(mods)
+    return parse_mods(mods, Prefix.WORKSHOP)
 
 
-def _hash(uid: str, use_custom: bool = False) -> str:
+def _hash(uid: str, prefix: "Prefix") -> str:
     md5 = hashlib.md5()
     md5.update(uid.encode("ascii"))
-    prefix = "@C" if use_custom else "@"
-    return prefix + md5.hexdigest()[:8]
+    p = prefix.prefix
+    return p + md5.hexdigest()[:8]
 
 
 def remove_stale_signatures(

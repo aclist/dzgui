@@ -552,14 +552,14 @@ class Controller(GObject.GObject):
         logger.info(f"Setting start tab to index {ind}")
         self.get_servers().notebook.set_current_page(ind)
 
-    def get_debug_args(self) -> str:
-        return self.connection_man.get_debug_args()
+    def get_debug_args(self, folder: str) -> str:
+        return self.connection_man.get_debug_args(folder)
 
-    def update_and_load_to_menu(self, password: str) -> None:
-        self.connection_man.update_and_connect(password=password, menu_only=True)
+    def update_and_load_to_menu(self, password: str, mods_folder: str) -> None:
+        self.connection_man.update_and_connect(password=password, menu_only=True, mods_folder=mods_folder)
 
-    def update_and_connect(self, password: str) -> None:
-        self.connection_man.update_and_connect(password=password)
+    def update_and_connect(self, password: str, mods_folder: str) -> None:
+        self.connection_man.update_and_connect(password=password, mods_folder=mods_folder)
 
     def update_status(self) -> None:
         self.mediator.preconnect.mark_finished()
