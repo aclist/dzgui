@@ -4,7 +4,7 @@ from datetime import datetime, time, timedelta
 from typing import Literal
 
 from dzgui.const.icons import ICON_DAY, ICON_NIGHT
-from dzgui.strings import calc
+from dzgui.strings import calc, metadata
 from dzgui.views.components.icon import Icon
 from dzgui.views.components.labels import BoldLabel
 from dzgui.views.components.box import VBox, HBox
@@ -323,7 +323,7 @@ class AdjustedTimeFrame(Gtk.Frame):
 
         self.adjusted_clock = AdjustedClock(emitter)
         self.adjusted_heading = BoldLabel(calc.heading_adjusted_time)
-        self.adjusted_local_time = Gtk.Label(label=self.adjusted_clock.get_time())
+        self.adjusted_local_time = Gtk.Label(label=metadata.null)
 
         flowbox = Gtk.FlowBox(
             row_spacing=20,

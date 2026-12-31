@@ -217,6 +217,8 @@ class ProxyModelManager:
         self.filter(FilterMode.INITIAL, skip_cache=True)
 
     def clear_proxy_model(self) -> None:
+        if not self.proxy_model:
+            return
         self.proxy_model.clear()
 
     def get_proxy_model(self) -> "FastInsertListStore | None":

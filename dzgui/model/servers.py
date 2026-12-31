@@ -74,12 +74,38 @@ class ServerModelManager:
             case ServerTab.LAN:
                 # NOTE: LAN tab is only loaded on demand
                 self.emitter.emit("lan_page_initialized")
-                pass
             case _:
                 pass
 
-    def refresh(self) -> None:
+    @call_on_thread(dialogs.scanning_lan)
+    def refresh_lan(self) -> None:
+        self.first_iteration = True
+        records = self.tv.get_all_records()
+        if not records:
+            raise ValueError("Trying to refresh an empty model")
+        rows = []
+        for r in records:
+            res = Servers.query_by_record(r)
+            try:
+                rows.append(res.as_row())
+            except Exception:
+                continue
+        try:
+            parsed = Servers.parse_json(rows)
+        except Exception:
+            self.thread_man.set_cleanup_func(StoredFunc(self._cleanup_on_failure))
+            return
+        proxy_man = self._get_proxy_man()
+        proxy_man.push(parsed)
+        control_model = proxy_man.get_control()
+        self._sort_unique_maps(control_model)
+        self.thread_man.set_cleanup_func(StoredFunc(self._cleanup_on_success))
+
+    def refresh(self, enum: ServerTab) -> None:
         self.preserve_on_fail = True
+        if enum == ServerTab.LAN:
+            self.refresh_lan()
+            return
         self.load()
 
     @call_on_thread(dialogs.fetching_server)
@@ -425,9 +451,16 @@ class ServerModelManager:
 
     def _cleanup_on_lan_failure(self, show_dialog: bool = True) -> None:
         if self.preserve_on_fail is False:
-            self.tv.set_model(None)
+            self.proxy_man.clear_proxy_model()
+            proxy_model = self.proxy_man.get_proxy_model()
+            self.tv.set_model(proxy_model)
             filter_man = self.tv.get_filter_man()
             filter_man.set_unique_maps([])
+
+        self.tv.set_loaded(False)
+        self.tv.set_headers_visible(False)
+        self.tv.grab_focus()
+        self.emitter.emit("lan_servers_timed_out")
 
         if show_dialog:
             dialog = ExceptionDialog(self.controller, dialogs.load_error_lan)
