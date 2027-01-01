@@ -9,6 +9,7 @@ from typing import Any, Callable, TYPE_CHECKING
 
 import dzgui.api.pefile as PeFile
 import dzgui.api.servers as Servers
+from dzgui.api.mods import get_custom_mods
 from dzgui.api.shortcuts import Shortcuts
 
 from dzgui.api.steam import (
@@ -46,7 +47,7 @@ from dzgui.managers.threading import call_on_thread, StoredFunc, ThreadingManage
 from dzgui.strings import dialogs, errors, kb
 from dzgui.strings.server_mods import checkmark, resync, invalid_mod
 from dzgui.util.format import format_exception, format_mib
-from dzgui.util.symlink import rebuild_symlinks
+from dzgui.util.symlink import create_custom_symlinks, rebuild_symlinks
 from dzgui.views.dialogs.generic import ExceptionDialog
 from dzgui.views.dialogs.servers import ServerDetailsDialog, ServerModDialog
 
@@ -313,14 +314,15 @@ class ConnectionManager:
         dialog.show_all()
         dialog.run()  # type: ignore[no-untyped-call]
 
-    def get_debug_args(self) -> str:
+    def get_debug_args(self, folder: str) -> str:
         addr = f"{self.record.ip}:{self.record.gameport}"
         playername = self.controller.query_config(Preferences.NAME)
+        custom = True if len(folder) > 0 else False
         return connect_debug(
-            self.client, addr, self.appid, playername, self.remote_mod_ids
+            self.client, addr, self.appid, playername, self.remote_mod_ids, custom
         )
 
-    def _connect_steam(self, menu_only: bool) -> None:
+    def _connect_steam(self, menu_only: bool, custom_mods: bool) -> None:
         addr = f"{self.record.ip}:{self.record.gameport}"
         playername = self.controller.query_config(Preferences.NAME)
         params = LaunchParams(
@@ -332,9 +334,9 @@ class ConnectionManager:
             self.remote_mod_ids,
         )
         if menu_only:
-            rc = load_to_menu(params)
+            rc = load_to_menu(params, custom_mods)
         else:
-            rc = connect(params)
+            rc = connect(params, custom_mods)
         if rc != 0:
             # TODO: log/pop the error
             func = StoredFunc(self.controller.update_status)
@@ -396,12 +398,20 @@ class ConnectionManager:
         rebuild_symlinks(prefs.paths.config)
 
     @call_on_thread(dialogs.waiting_for_mods, show_cancel=True)
-    def update_and_connect(self, password: str = "", menu_only: bool = False) -> None:
+    def update_and_connect(
+        self, password: str = "", mods_folder: str = "", menu_only: bool = False
+    ) -> None:
         self.server_pass = password
+        if len(mods_folder) > 0:
+            prefs = self.controller.get_prefs()
+            uids = get_custom_mods(Path(mods_folder))
+            create_custom_symlinks(prefs.paths.config, Path(mods_folder), uids)
+            self._connect_steam(menu_only, True)
+            return
         if len(self.missing_mods) > 0:
             self._update_mods()
             # NOTE: update table status in main loop
             self.thread_man.update_emitter("all_mods_synched")
             self._connect_steam(menu_only)
         else:
-            self._connect_steam(menu_only)
+            self._connect_steam(menu_only, False)
