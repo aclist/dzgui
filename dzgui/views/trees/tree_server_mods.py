@@ -52,7 +52,6 @@ class ServerModTreeView(ContextMixin, TreeView):  # type: ignore
         for row in self.mod_store:
             row[2] = server_mods.checkmark
 
-    # TODO: could be problematic if user downloads mods out of band
     def _on_row_activated(
         self,
         treeview: Gtk.TreeView,
