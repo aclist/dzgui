@@ -411,6 +411,6 @@ class ConnectionManager:
             self._update_mods()
             # NOTE: update table status in main loop
             self.thread_man.update_emitter("all_mods_synched")
-            self._connect_steam(menu_only)
+            self._connect_steam(menu_only, False)
         else:
             self._connect_steam(menu_only, False)
