@@ -371,7 +371,6 @@ class ConnectionManager:
                 subscribe(key, int(mod))
                 time.sleep(API_RATE_LIMIT)
             except Exception as e:
-                print(e)
                 msg = format_exception(e)
                 func = StoredFunc(self._workshop_timeout, msg)
                 self.thread_man.set_cleanup_func(func, destroy_first=True)
