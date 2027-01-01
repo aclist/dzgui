@@ -26,6 +26,10 @@ class GeolocationError(Exception):
     pass
 
 
+class PrivateIPError(Exception):
+    pass
+
+
 class ReservedIPError(Exception):
     pass
 
@@ -34,15 +38,18 @@ def ip2list(ip: str) -> list[int]:
     return [int(digit) for digit in ip.split(".")]
 
 
-def is_usable(ip: str) -> bool:
-    address = ip_address(ip)
-    if address.is_reserved or address.is_private:
-        return False
-    return True
+def is_private(ip: str) -> bool:
+    return ip_address(ip).is_private
+
+
+def is_reserved(ip: str) -> bool:
+    return ip_address(ip).is_reserved
 
 
 def get_coords(db_path: "Path", ip: str) -> Coords:
-    if not is_usable(ip):
+    if is_private(ip):
+        raise PrivateIPError(f"{ip} is a private IP address.")
+    elif is_reserved(ip):
         raise ReservedIPError(f"{ip} is a reserved IP address.")
     try:
         lat, lon = read_from_table(db_path, ip)

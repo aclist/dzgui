@@ -100,6 +100,13 @@ class ClipboardButton(IconTextButton):
         self.connect("clicked", self._on_button_clicked, func)
 
         self.set_tooltip_text(buttons.clipboard_button)
+        self._timeout_id = 0
+        self.connect("destroy", self._on_destroy)
+
+    def _on_destroy(self, button: Self) -> None:
+        if self._timeout_id:
+            GLib.source_remove(self._timeout_id)
+            self._timeout_id = 0
 
     def _on_button_clicked(self, button: Self, func: Callable[[], str]) -> None:
         def revert() -> Literal[False]:
@@ -109,7 +116,7 @@ class ClipboardButton(IconTextButton):
         self.swap_icon("object-select-symbolic")
         data = func()
         copy_clipboard(data)
-        GLib.timeout_add(600, revert)
+        self._timeout_id = GLib.timeout_add(600, revert)
 
 
 class CopyIpButton(ClipboardButton):

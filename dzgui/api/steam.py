@@ -106,13 +106,15 @@ def get_steam_paths() -> list[tuple[Path, str]]:
     return paths
 
 
-def concat_mods(mods: list[str]) -> str:
+def concat_mods(mods: list[str], custom_mods: bool) -> str:
     # TODO: circular import workaround
     from dzgui.api.mods import _hash
+    from dzgui.util.symlink import Prefix
 
+    prefix = Prefix.CUSTOM if custom_mods else Prefix.WORKSHOP
     hashes = []
     for mod in mods:
-        md5sum = _hash(mod)
+        md5sum = _hash(mod, prefix)
         hashes.append(md5sum)
     return ";".join(hashes)
 
@@ -175,9 +177,9 @@ def get_remote_signatures(mods: list[str]) -> list[tuple[str, str, int, int]]:
 
 
 def connect_debug(
-    client: str, addr: str, appid: int, name: str, mods: list[str]
+    client: str, addr: str, appid: int, name: str, mods: list[str], custom_mods: bool
 ) -> str:
-    concat = concat_mods(mods)
+    concat = concat_mods(mods, custom_mods)
     client_args = concat_bash_args(client)
     params = [
         "-applaunch",
@@ -214,8 +216,8 @@ class MissionLaunchParams:
     mission: str
 
 
-def connect(params: LaunchParams) -> int:
-    concat = concat_mods(params.mods)
+def connect(params: LaunchParams, custom_mods: bool) -> int:
+    concat = concat_mods(params.mods, custom_mods)
     client_args = concat_bash_args(params.client)
     # TODO: test flatpak arg expansion
     launch_params = [
@@ -233,9 +235,9 @@ def connect(params: LaunchParams) -> int:
     return proc.returncode
 
 
-def load_to_menu(params: LaunchParams) -> int:
+def load_to_menu(params: LaunchParams, custom_mods: bool) -> int:
     """Loads to the menu screen with the selected mods; used for AFK/pre-joining"""
-    concat = concat_mods(params.mods)
+    concat = concat_mods(params.mods, custom_mods)
     client_args = concat_bash_args(params.client)
     logger.debug(f"Setting client arguments to: {client_args}")
     launch_params = [

@@ -51,7 +51,7 @@ class FolderPicker(Gtk.FileChooserDialog):
         super().__init__(
             title=title,
             action=Gtk.FileChooserAction.SELECT_FOLDER,
-            parent=parent,
+            transient_for=parent,
             resizable=True,
         )
         self.add_buttons("_Cancel", Gtk.ResponseType.CANCEL)  # type: ignore[no-untyped-call]

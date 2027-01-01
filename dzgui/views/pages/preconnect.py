@@ -15,6 +15,7 @@ from dzgui.strings import preconnect
 from dzgui.views.dialogs.generic import DebugDialog
 from dzgui.views.components.frame import HeadingFrame
 from dzgui.views.components.box import VBox
+from dzgui.views.pages.offline import FolderHBox, FolderError
 from dzgui.views.trees.tree_server_mods import ServerModTreeView
 
 gi.require_version("Gtk", "3.0")
@@ -24,6 +25,7 @@ if TYPE_CHECKING:
     from dzgui.managers.connection import Prerequisites
     from dzgui.controllers.mc import Controller
     from dzgui.controllers.emitter import Emitter
+    from dzgui.model.model_factory import FastInsertListStore
 
 
 class Placeholder(Gtk.Label):
@@ -53,6 +55,9 @@ class PassFrame(VBox):
         )
         self.add(self.label)
         self.add(self.entry)
+
+    def get_entry(self) -> Gtk.Entry:
+        return self.entry
 
     def get_password(self) -> str:
         return self.entry.get_text()
@@ -108,18 +113,10 @@ class PreConnectionAssistant(Gtk.Box):
         super().__init__(orientation=Gtk.Orientation.VERTICAL)
 
         self.controller = controller
-
-        self.button_box = Gtk.Box(
-            orientation=Gtk.Orientation.HORIZONTAL,
-            halign=Gtk.Align.END,
-            valign=Gtk.Align.END,
-            hexpand=True,
-            vexpand=True,
-            spacing=10,
-        )
-
         self.controller.register_widget("preconnect", self)
 
+        self.button_initial_state: tuple[bool, str]
+        self.prereqs: "Prerequisites"
         self.back = Gtk.Button(
             label=preconnect.back, halign=Gtk.Align.START, hexpand=True
         )
@@ -148,8 +145,8 @@ class PreConnectionAssistant(Gtk.Box):
         self.button_box.add(box)
 
         self.back.connect("clicked", self._on_back_clicked)
-        self.ok.connect("clicked", self._on_ok_clicked)
         self.connect_last.connect("clicked", self._on_connect_last_clicked)
+        self.ok.connect("clicked", self._on_ok_clicked)
 
         self.title = Gtk.Label(label="")
         add_class(self.title, "preconnect-heading")
@@ -170,6 +167,20 @@ class PreConnectionAssistant(Gtk.Box):
         self.scrolled.set_size_request(600, 400)
 
         self.tree_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
+
+        self.custom_mods_hbox = FolderHBox(
+            self.controller,
+            preconnect.button_custom_mods,
+            preconnect.button_custom_mods_tooltip,
+            offline_mods=False,
+        )
+        self.custom_mods_hbox.set_margin_bottom(5)
+        self.custom_mods_hbox.get_button().connect(
+            "clicked", self._on_custom_button_clicked
+        )
+
+        self.tree_box.add(self.custom_mods_hbox)
+
         self.tree_box.add(self.scrolled)
         self.tree_box.add(self.progress_box)
 
@@ -221,11 +232,65 @@ class PreConnectionAssistant(Gtk.Box):
 
         emitter = self.controller.get_emitter()
         emitter.connect("all_mods_synched", self._on_mods_synched)
+        emitter.connect("custom-mods-unloaded", self._on_custom_mods_unloaded)
+        emitter.connect("custom-mods-loaded", self._on_custom_mods_loaded)
         self.connect("key-press-event", self._on_keypress)
         self.connect("map", self._on_map)
+        self.connect("unmap", self._on_unmap)
+
+    def _on_custom_button_clicked(self, button: Gtk.Button) -> None:
+        from dzgui.managers.offline import OfflineManager
+
+        callback = self.custom_mods_hbox.start_spinner
+        OfflineManager(self.controller).find_custom_mods(callback, preconnect=True)
+
+    def _on_custom_mods_unloaded(self, emitter: "Emitter", widget: FolderHBox) -> None:
+        self.revert_page_state()
+
+    def revert_page_state(self) -> None:
+        self.custom_mods_hbox.unset()
+        for el in self.scrolled, self.mod_count:
+            el.set_sensitive(True)
+        state, label = self.button_initial_state
+        self.ok.set_label(label)
+        for b in self.connect_last, self.ok:
+            b.set_sensitive(state)
+
+    def set_page_state_custom(self) -> None:
+        self.ok.set_label(preconnect.connect)
+        for el in self.scrolled, self.mod_count:
+            el.set_sensitive(False)
+        # NOTE: conditions which necessarily block progress even when sideloading mods
+        # mod version mismatches and out of sync mods are permissible here
+        if (
+            self.prereqs.steam_proc.is_running is False
+            or self.prereqs.binary_missing
+            or self.prereqs.local_version != self.prereqs.remote_version
+        ):
+            return
+        for b in self.connect_last, self.ok:
+            b.set_sensitive(True)
+
+    def _on_custom_mods_loaded(
+        self,
+        emitter: "Emitter",
+        store: "FastInsertListStore",
+        folder: str,
+    ) -> None:
+        self.custom_mods_hbox.stop_spinner()
+        if len(store) == 0:
+            self.custom_mods_hbox.present_error(FolderError.NO_VALID_MODS, folder)
+            self.revert_page_state()
+        else:
+            self.custom_mods_hbox.set_folder(folder)
+            self.set_page_state_custom()
+            self.password.get_entry().grab_focus()
 
     def _on_mods_synched(self, emitter: "Emitter") -> None:
         self.tree.mark_mods_synched()
+
+    def _on_unmap(self, widget: Self) -> None:
+        self.custom_mods_hbox.unset()
 
     def _on_map(self, widget: Self) -> None:
         widgets = (
@@ -233,12 +298,15 @@ class PreConnectionAssistant(Gtk.Box):
             self.progress_box,
             self.error_placeholder,
             self.warning_placeholder,
+            self.scrolled,
+            self.mod_count,
         )
         for child in widgets:
             child.set_visible(True)
-
-        self.ok.set_sensitive(True)
+        for el in self.scrolled, self.mod_count, self.connect_last, self.ok:
+            el.set_sensitive(True)
         self.ok.set_label(preconnect.update_mods)
+        self.button_initial_state = (self.ok.is_sensitive(), self.ok.get_label())
 
     def _on_keypress(self, widget: Self, event: Gdk.EventKey) -> None:
         if event.keyval == Gdk.KEY_Escape:
@@ -248,16 +316,21 @@ class PreConnectionAssistant(Gtk.Box):
                 self.ok.emit("clicked")
 
     def _on_connect_last_clicked(self, button: Gtk.Button) -> None:
-        self.controller.update_and_load_to_menu(self.password.get_password())
+        mods_folder = self.custom_mods_hbox.get_folder()
+        self.controller.update_and_load_to_menu(
+            self.password.get_password(), mods_folder
+        )
 
     def _on_debug_clicked(self, button: Gtk.Button) -> None:
-        args = self.controller.get_debug_args()
+        custom_folder = self.custom_mods_hbox.get_folder()
+        args = self.controller.get_debug_args(custom_folder)
         d = DebugDialog(self.controller, args)
         d.show_all()
         d.run()  # type: ignore[no-untyped-call]
 
     def _on_ok_clicked(self, button: Gtk.Button) -> None:
-        self.controller.update_and_connect(self.password.get_password())
+        mods_folder = self.custom_mods_hbox.get_folder()
+        self.controller.update_and_connect(self.password.get_password(), mods_folder)
 
     def _on_back_clicked(self, button: Gtk.Button) -> None:
         self.controller.open_page(NotebookPage.SERVERS)
@@ -265,6 +338,8 @@ class PreConnectionAssistant(Gtk.Box):
     def _process_warnings(self, prereqs: "Prerequisites") -> None:
         warnings: list[str] = []
         errors: list[str] = []
+
+        self.prereqs = prereqs
 
         resync_msg = preconnect.resync.format(prereqs.build)
 
@@ -321,16 +396,19 @@ class PreConnectionAssistant(Gtk.Box):
             self.warning_placeholder.set_visible(False)
         if len(errors) > 0:
             self.error_placeholder.set_visible(False)
+            self.connect_last.set_sensitive(False)
             self.ok.set_sensitive(False)
 
     def _hide_mod_area(self) -> None:
         self.scrolled.set_visible(False)
         self.progress_box.set_visible(False)
+        self.custom_mods_hbox.set_visible(False)
         self.mods_placeholder.set_visible(True)
 
     def _show_mod_area(self) -> None:
         self.scrolled.set_visible(True)
         self.progress_box.set_visible(True)
+        self.custom_mods_hbox.set_visible(True)
         self.mods_placeholder.set_visible(False)
 
     def populate(self, prereqs: "Prerequisites") -> None:
@@ -364,7 +442,9 @@ class PreConnectionAssistant(Gtk.Box):
         self._process_warnings(prereqs)
         if self.password.enabled:
             return
+
         self.tree.grab_focus()
+        self.button_initial_state = (self.ok.is_sensitive(), self.ok.get_label())
 
     def mark_finished(self) -> None:
         self.mod_count.set_label(preconnect.all_updated)
