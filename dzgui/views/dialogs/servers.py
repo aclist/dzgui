@@ -2,14 +2,16 @@ import gi
 import html
 from typing import Callable, Self, TYPE_CHECKING
 
-from dzgui.const.icons import ICON_CALCULATOR
+from dzgui.const.icons import ICON_CALCULATOR, ICON_HELP_BUBBLE
 from dzgui.const.enum import ContextMenuGroup
 from dzgui.model.model_factory import ModelFactory
 from dzgui.util import css
 from dzgui.util.format import format_hyperlinks, format_server_mods
 from dzgui.strings import server_mods, dialogs
 from dzgui.views.components.buttons import IconTextButton
-from dzgui.views.components.box import VBox
+from dzgui.views.components.box import HBox, VBox
+from dzgui.views.components.icon import Icon
+from dzgui.views.components.tooltip import InstantTooltip
 from dzgui.views.dialogs.calc import Time, ServerTimeCalculator
 from dzgui.views.dialogs.generic import GenericDialog
 from dzgui.views.trees.tree_base import TreeView
@@ -160,6 +162,8 @@ class ServerModDialog(ServerDialog):
         self,
         controller: "Controller",
         mods: list[list[str]],
+        needs_update: bool,
+        update_blocked: bool
     ):
 
         # NOTE: overrides default tree
@@ -172,6 +176,9 @@ class ServerModDialog(ServerDialog):
             menu=ContextMenuGroup.SERVER_MOD,
             view=view,
         )
+
+        self.needs_update = needs_update
+        self.update_blocked = update_blocked
 
         self.view: ServerModTreeView
         self.controller = controller
@@ -187,12 +194,13 @@ class ServerModDialog(ServerDialog):
     def get_all_mods(self) -> list[int]:
         return [int(row[1]) for row in self.mod_store]
 
-    def needs_update(self) -> bool:
-        return server_mods.resync in [row[2] for row in self.view.mod_store]
-
     def _on_map(self, widget: Self) -> None:
-        if not self.needs_update():
-            self.update_button.hide()
+        if not self.needs_update:
+            self.update_hbox.hide()
+        elif self.update_blocked:
+            self.update_button.set_sensitive(False)
+        else:
+            self.update_icon.hide()
 
     def _set_footer(self, mods: int) -> None:
         footer = Gtk.Label(
@@ -201,11 +209,20 @@ class ServerModDialog(ServerDialog):
         footer_text = format_server_mods(mods)
         footer.set_text(footer_text)
 
+        self.update_hbox = HBox(spacing=10)
+        self.update_hbox.set_halign(Gtk.Align.CENTER)
         self.update_button = Gtk.Button(
             label=dialogs.button_update_all, halign=Gtk.Align.CENTER
         )
         self.update_button.connect("clicked", self._on_update_clicked)
-        for el in footer, self.update_button:
+
+        self.update_icon = Icon(ICON_HELP_BUBBLE)
+        event_box = Gtk.EventBox()
+        event_box.add(self.update_icon)
+        InstantTooltip(event_box, server_mods.updates_disabled)
+
+        self.update_hbox.extend([self.update_button, event_box])
+        for el in footer, self.update_hbox:
             self.pack(el)
 
     def _on_update_clicked(self, button: Gtk.Button) -> None:
@@ -213,7 +230,7 @@ class ServerModDialog(ServerDialog):
 
     def _on_mods_updated(self) -> None:
         self.view.mark_mods_synched()
-        self.update_button.hide()
+        self.update_hbox.hide()
 
     def _on_row_activated(
         self,

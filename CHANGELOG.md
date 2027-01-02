@@ -46,6 +46,7 @@
 - Support Snap package version of Steam
 - Export debug log to a named file
 - Load custom local mods (for private/LAN servers)
+- Update mods without connecting via server modlist dialog
 
 ### Changed
 - Moved to prebuilt package and release structure
