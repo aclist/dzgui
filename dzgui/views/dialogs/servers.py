@@ -1,21 +1,24 @@
 import gi
 import html
-from typing import Self, TYPE_CHECKING
+from typing import Callable, Self, TYPE_CHECKING
 
-from dzgui.const.icons import ICON_CALCULATOR
+from dzgui.const.icons import ICON_CALCULATOR, ICON_HELP_BUBBLE
 from dzgui.const.enum import ContextMenuGroup
 from dzgui.model.model_factory import ModelFactory
 from dzgui.util import css
 from dzgui.util.format import format_hyperlinks, format_server_mods
 from dzgui.strings import server_mods, dialogs
 from dzgui.views.components.buttons import IconTextButton
-from dzgui.views.components.box import VBox
+from dzgui.views.components.box import HBox, VBox
+from dzgui.views.components.icon import Icon
+from dzgui.views.components.tooltip import InstantTooltip
 from dzgui.views.dialogs.calc import Time, ServerTimeCalculator
 from dzgui.views.dialogs.generic import GenericDialog
 from dzgui.views.trees.tree_base import TreeView
+from dzgui.views.trees.tree_server_mods import ServerModTreeView
 
 gi.require_version("Gtk", "3.0")
-from gi.repository import Gtk, Gdk, Pango
+from gi.repository import Gdk, GObject, Gtk, Pango
 
 if TYPE_CHECKING:
     from dzgui.api.servers import Details
@@ -29,11 +32,12 @@ class ServerDialog(GenericDialog):
         title: str,
         secondary: str,
         menu: ContextMenuGroup | None,
+        view: Gtk.TreeView | None = None,
     ) -> None:
         super().__init__(
             controller=controller,
             text=title,
-            buttons=Gtk.ButtonsType.OK,
+            buttons=Gtk.ButtonsType.CLOSE,
             mtype=Gtk.MessageType.INFO,
             secondary=secondary,
         )
@@ -41,7 +45,7 @@ class ServerDialog(GenericDialog):
         self.set_default_response(Gtk.ResponseType.OK)
         self.set_size_request(800, 700)
 
-        self.view = TreeView(controller, menu)
+        self.view = view if view else TreeView(controller, menu)
         self.view.set_fixed_height_mode(True)
 
         self.connect("response", self._on_response)
@@ -60,6 +64,10 @@ class ServerDialog(GenericDialog):
 
         self.content = self.get_content_area()
         self.content.pack_start(self.stack, expand=True, fill=True, padding=0)
+
+    def update_view(self, view: Gtk.TreeView) -> None:
+        self.scrollable_tree.remove(self.view)
+        self.scrollable_tree.add(view)
 
     def _on_keypress(self, view: Gtk.TreeView, event: Gdk.EventKey) -> bool:
         # NOTE: ESC normally unfocuses treeview instead of destroying dialog
@@ -146,51 +154,53 @@ class ServerDetailsDialog(ServerDialog):
 
 
 class ServerModDialog(ServerDialog):
+    @GObject.Signal(flags=GObject.SignalFlags.RUN_LAST, arg_types=(object,))
+    def update_all_clicked(self, callback: Callable[[None], None]) -> None:
+        pass
+
     def __init__(
         self,
         controller: "Controller",
         mods: list[list[str]],
+        needs_update: bool,
+        update_blocked: bool
     ):
 
+        # NOTE: overrides default tree
+        view = ServerModTreeView(controller)
         name = controller.get_server_name()
         super().__init__(
-            controller, server_mods.modlist, name, menu=ContextMenuGroup.SERVER_MOD
+            controller,
+            server_mods.modlist,
+            name,
+            menu=ContextMenuGroup.SERVER_MOD,
+            view=view,
         )
 
+        self.needs_update = needs_update
+        self.update_blocked = update_blocked
+
+        self.view: ServerModTreeView
         self.controller = controller
         self.mod_store = ModelFactory().make_server_mod_store()
 
-        self.view.set_headers_visible(True)
-        self.view.set_model(self.mod_store)
-        self.view.connect("row-activated", self._on_row_activated)
-
-        # TODO: inherit from ServerModTreeView
-        columns = [
-            server_mods.mod,
-            server_mods.mod_id,
-            server_mods.up_to_date,
-        ]
-        for i, column_title in enumerate(columns):
-            renderer = Gtk.CellRendererText(ellipsize=Pango.EllipsizeMode.END)
-            column = Gtk.TreeViewColumn(column_title, renderer, text=i)
-            column.set_sizing(Gtk.TreeViewColumnSizing.FIXED)
-            self.view.append_column(column)
-            column.set_sort_column_id(i)
-            match column_title:
-                case server_mods.mod:
-                    column.set_fixed_width(350)
-                case server_mods.mod_id:
-                    column.set_fixed_width(200)
-                case _:
-                    pass
-
         mod_count = len(mods)
+        self.view.populate(mods)
         self._set_footer(mod_count)
-
-        for mod in mods:
-            self.mod_store.append(mod)
+        self.connect("map", self._on_map)
 
         self.show_all()
+
+    def get_all_mods(self) -> list[int]:
+        return [int(row[1]) for row in self.mod_store]
+
+    def _on_map(self, widget: Self) -> None:
+        if not self.needs_update:
+            self.update_hbox.hide()
+        elif self.update_blocked:
+            self.update_button.set_sensitive(False)
+        else:
+            self.update_icon.hide()
 
     def _set_footer(self, mods: int) -> None:
         footer = Gtk.Label(
@@ -198,7 +208,29 @@ class ServerModDialog(ServerDialog):
         )
         footer_text = format_server_mods(mods)
         footer.set_text(footer_text)
-        self.pack(footer)
+
+        self.update_hbox = HBox(spacing=10)
+        self.update_hbox.set_halign(Gtk.Align.CENTER)
+        self.update_button = Gtk.Button(
+            label=dialogs.button_update_all, halign=Gtk.Align.CENTER
+        )
+        self.update_button.connect("clicked", self._on_update_clicked)
+
+        self.update_icon = Icon(ICON_HELP_BUBBLE)
+        event_box = Gtk.EventBox()
+        event_box.add(self.update_icon)
+        InstantTooltip(event_box, server_mods.updates_disabled)
+
+        self.update_hbox.extend([self.update_button, event_box])
+        for el in footer, self.update_hbox:
+            self.pack(el)
+
+    def _on_update_clicked(self, button: Gtk.Button) -> None:
+        self.emit("update_all_clicked", self._on_mods_updated)
+
+    def _on_mods_updated(self) -> None:
+        self.view.mark_mods_synched()
+        self.update_hbox.hide()
 
     def _on_row_activated(
         self,

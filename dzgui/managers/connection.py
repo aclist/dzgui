@@ -5,7 +5,7 @@ import time
 from dataclasses import dataclass
 from packaging.version import Version
 from pathlib import Path
-from typing import TYPE_CHECKING
+from typing import Any, Callable, TYPE_CHECKING
 
 import dzgui.api.pefile as PeFile
 import dzgui.api.servers as Servers
@@ -103,25 +103,33 @@ class ConnectionManager:
     @call_on_thread(dialogs.querying)
     def connect_by_ip(self, addr: str) -> None:
         res = Servers.query_by_ip(addr)
-        self._prepare_connection(res)
+        prereqs = self._prepare_connection(res)
+        if prereqs is None:
+            return
+        func = StoredFunc(self.controller.open_connection_assistant, prereqs)
+        self.thread_man.set_cleanup_func(func, destroy_first=True)
 
     @call_on_thread(dialogs.querying)
     def connect_by_record(self, record: Servers.Record) -> None:
         res = Servers.query_by_record(record)
-        self._prepare_connection(res)
+        prereqs = self._prepare_connection(res)
+        if prereqs is None:
+            return
+        func = StoredFunc(self.controller.open_connection_assistant, prereqs)
+        self.thread_man.set_cleanup_func(func, destroy_first=True)
 
-    def _prepare_connection(self, res: "A2SInfo") -> None:
+    def _prepare_connection(self, res: "A2SInfo") -> Prerequisites | None:
         failure_func = StoredFunc(self._server_timeout)
         info = res.get_info()
         if info is None:
             self.thread_man.set_cleanup_func(failure_func, destroy_first=True)
-            return
+            return None
 
         try:
             self.history = res.as_row()
         except Exception:
             self.thread_man.set_cleanup_func(failure_func, destroy_first=True)
-            return
+            return None
 
         record = res.get_record()
 
@@ -152,7 +160,7 @@ class ConnectionManager:
             except Exception as e:
                 logger.critical(e)
                 self.thread_man.set_cleanup_func(failure_func, destroy_first=True)
-                return
+                return None
 
             if local_version is not None:
                 pefile_path = PeFile.get_pefile_path(steam_path, info.game_id)
@@ -212,9 +220,7 @@ class ConnectionManager:
             invalid_mods=invalid_mods,
             allows_downloads=allows_downloads,
         )
-
-        func = StoredFunc(self.controller.open_connection_assistant, prereqs)
-        self.thread_man.set_cleanup_func(func, destroy_first=True)
+        return prereqs
 
     def is_last_server(self) -> bool:
         prefs = self.controller.get_prefs()
@@ -272,23 +278,63 @@ class ConnectionManager:
 
         return alpha_mods, missing_mods
 
+    def is_update_blocked(self, prereqs: Prerequisites) -> bool:
+        # NOTE: conditions which disable ServerModDialog update button
+        if len(prereqs.invalid_mods) > 0:
+            return True
+        elif prereqs.binary_missing:
+            return True
+        elif prereqs.local_version != prereqs.remote_version:
+            return True
+        elif prereqs.required_space > prereqs.available_space:
+            return True
+        elif prereqs.game_mode:
+            return True
+        elif prereqs.steam_proc.is_running is False:
+            return True
+        elif prereqs.download_paused:
+            return True
+        elif prereqs.dayz_running:
+            return True
+        else:
+            return False
+
+    def needs_update(self, mods: list[list[str]]) -> bool:
+        return resync in [row[2] for row in mods]
+
     @call_on_thread(dialogs.querying)
     def query_modlist_and_present(self, record: Servers.Record) -> None:
         try:
-            mods, missing_mods = self._query_modlist(record)
+            res = Servers.query_by_record(record)
+            prereqs = self._prepare_connection(res)
+            # TODO: let _prepare_connection raise exception
+            if prereqs is None:
+                self.thread_man.set_cleanup_func(
+                    StoredFunc(self._server_timeout), destroy_first=True
+                )
+                return
+            mods = prereqs.mods
+            needs_update = self.needs_update(mods)
+            update_blocked = self.is_update_blocked(prereqs)
         except Exception:
             self.thread_man.set_cleanup_func(
                 StoredFunc(self._server_timeout), destroy_first=True
             )
             return
         self.thread_man.set_cleanup_func(
-            StoredFunc(self._present_modlist_dialog, mods),
+            StoredFunc(self._present_modlist_dialog, mods, needs_update, update_blocked),
             destroy_first=True,
         )
 
-    def _present_modlist_dialog(self, mods: list[list[str]]) -> None:
-        dialog = ServerModDialog(self.controller, mods)
+    def _present_modlist_dialog(self, mods: list[list[str]], needs_update: bool, update_blocked: bool) -> None:
+        dialog = ServerModDialog(self.controller, mods, needs_update, update_blocked)
+        dialog.connect("update_all_clicked", self._on_update_all_clicked)
         dialog.run()  # type: ignore[no-untyped-call]
+
+    @call_on_thread(dialogs.waiting_for_mods, show_cancel=True)
+    def _on_update_all_clicked(self, dialog: ServerModDialog, callback: Callable[[Any], None]) -> None:
+        self.thread_man.set_cleanup_func(StoredFunc(callback))
+        self._update_mods()
 
     def _present_details_dialog(self, details: Servers.Details) -> None:
         dialog = ServerDetailsDialog(self.controller, details)
@@ -350,7 +396,7 @@ class ConnectionManager:
         self.controller.add_to_history(self.history, self.record)
         self.controller.open_page(NotebookPage.SERVERS)
 
-    def _update_mods(self, menu_only: bool = False) -> None:
+    def _update_mods(self) -> None:
         prefs = self.controller.get_prefs()
         config_man = self.controller.get_config_man()
         key = config_man.lookup(Preferences.STEAM)
@@ -387,12 +433,6 @@ class ConnectionManager:
         update_signatures(self.missing_mods, prefs.paths.version)
         rebuild_symlinks(prefs.paths.config)
 
-        # NOTE: update table status in main loop
-        self.thread_man.update_emitter("all_mods_synched")
-
-        # TODO: just push steam path directly
-        self._connect_steam(menu_only, False)
-
     @call_on_thread(dialogs.waiting_for_mods, show_cancel=True)
     def update_and_connect(
         self, password: str = "", mods_folder: str = "", menu_only: bool = False
@@ -405,6 +445,9 @@ class ConnectionManager:
             self._connect_steam(menu_only, True)
             return
         if len(self.missing_mods) > 0:
-            self._update_mods(menu_only)
+            self._update_mods()
+            # NOTE: update table status in main loop
+            self.thread_man.update_emitter("all_mods_synched")
+            self._connect_steam(menu_only, False)
         else:
             self._connect_steam(menu_only, False)
