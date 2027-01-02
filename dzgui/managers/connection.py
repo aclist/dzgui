@@ -129,7 +129,6 @@ class ConnectionManager:
     def _prepare_connection(self, res: "A2SInfo") -> Prerequisites:
         info = res.get_info()
         if info is None:
-            self.thread_man.set_cleanup_func(failure_func, destroy_first=True)
             raise ValueError("Failed to extract server info from response")
 
         self.history = res.as_row()
