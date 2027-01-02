@@ -102,35 +102,37 @@ class ConnectionManager:
 
     @call_on_thread(dialogs.querying)
     def connect_by_ip(self, addr: str) -> None:
+        failure_func = StoredFunc(self._server_timeout)
         res = Servers.query_by_ip(addr)
-        prereqs = self._prepare_connection(res)
-        if prereqs is None:
+        try:
+            prereqs = self._prepare_connection(res)
+        except Exception as e:
+            logger.critical(e)
+            self.thread_man.set_cleanup_func(failure_func, destroy_first=True)
             return
         func = StoredFunc(self.controller.open_connection_assistant, prereqs)
         self.thread_man.set_cleanup_func(func, destroy_first=True)
 
     @call_on_thread(dialogs.querying)
     def connect_by_record(self, record: Servers.Record) -> None:
+        failure_func = StoredFunc(self._server_timeout)
         res = Servers.query_by_record(record)
-        prereqs = self._prepare_connection(res)
-        if prereqs is None:
+        try:
+            prereqs = self._prepare_connection(res)
+        except Exception as e:
+            logger.critical(e)
+            self.thread_man.set_cleanup_func(failure_func, destroy_first=True)
             return
         func = StoredFunc(self.controller.open_connection_assistant, prereqs)
         self.thread_man.set_cleanup_func(func, destroy_first=True)
 
-    def _prepare_connection(self, res: "A2SInfo") -> Prerequisites | None:
-        failure_func = StoredFunc(self._server_timeout)
+    def _prepare_connection(self, res: "A2SInfo") -> Prerequisites:
         info = res.get_info()
         if info is None:
             self.thread_man.set_cleanup_func(failure_func, destroy_first=True)
-            return None
+            raise ValueError("Failed to extract server info from response")
 
-        try:
-            self.history = res.as_row()
-        except Exception:
-            self.thread_man.set_cleanup_func(failure_func, destroy_first=True)
-            return None
-
+        self.history = res.as_row()
         record = res.get_record()
 
         # NOTE: store metadata for later connection
@@ -153,14 +155,9 @@ class ConnectionManager:
         prefs = self.controller.get_prefs()
         remote_mods: list[list[str]] = []
         if res.is_modded():
-            try:
-                remote_mods, missing_mods = self._query_modlist(record)
-                self.missing_mods = missing_mods
-                self.remote_mod_ids = [mod[1] for mod in remote_mods]
-            except Exception as e:
-                logger.critical(e)
-                self.thread_man.set_cleanup_func(failure_func, destroy_first=True)
-                return None
+            remote_mods, missing_mods = self._query_modlist(record)
+            self.missing_mods = missing_mods
+            self.remote_mod_ids = [mod[1] for mod in remote_mods]
 
             if local_version is not None:
                 pefile_path = PeFile.get_pefile_path(steam_path, info.game_id)
@@ -307,16 +304,11 @@ class ConnectionManager:
         try:
             res = Servers.query_by_record(record)
             prereqs = self._prepare_connection(res)
-            # TODO: let _prepare_connection raise exception
-            if prereqs is None:
-                self.thread_man.set_cleanup_func(
-                    StoredFunc(self._server_timeout), destroy_first=True
-                )
-                return
             mods = prereqs.mods
             needs_update = self.needs_update(mods)
             update_blocked = self.is_update_blocked(prereqs)
-        except Exception:
+        except Exception as e:
+            logger.critical(e)
             self.thread_man.set_cleanup_func(
                 StoredFunc(self._server_timeout), destroy_first=True
             )
